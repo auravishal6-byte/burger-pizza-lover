@@ -531,13 +531,13 @@
           '<div class="rowitem" data-act="nav" data-screen="about"><span class="ic">' + ico('info', 17) + '</span><div class="tt"><b>' + t('about') + '</b><small>' + (state.lang === 'hi' ? 'डेमो ऐप' : 'Demo app') + '</small></div><span class="chev">\u203a</span></div>' +
           '<div class="rowitem" data-act="admin"><span class="ic">' + ico('lock', 17) + '</span><div class="tt"><b>' + t('admin') + '</b><small>' + t('adminShort') + '</small></div><span class="chev">\u203a</span></div>' +
         '</div>' +
-        '<div class="madeby">' + t('madeBy') + ' \u00b7 v1.2</div>' +
+        '<div class="madeby">' + t('madeBy') + ' \u00b7 v1.3</div>' +
       '</div></section>' + nav();
   }
 
   function vAbout() {
     return '<section class="screen active"><div class="bar"><button class="iconbtn" data-act="nav" data-screen="profile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button><h2>' + t('about') + '</h2></div>' +
-      '<div class="sec"><div class="aboutbox"><div class="logo">' + ico('burger', 40) + '</div><h3>Burger Pizza Lover</h3><small>' + t('version') + ' 1.2</small>' +
+      '<div class="sec"><div class="aboutbox"><div class="logo">' + ico('burger', 40) + '</div><h3>Burger Pizza Lover</h3><small>' + t('version') + ' 1.3</small>' +
       '<p>' + t('aboutText') + '</p>' +
       '<div class="aboutrow"><span>' + t('madeBy') + '</span><b>Vishal</b></div>' +
       '<div class="aboutrow"><span>' + (state.lang === 'hi' ? 'ऑफ़र की शर्तें' : 'Offer terms') + '</span><b>' + offerHeadline() + '</b></div>' +
@@ -729,7 +729,7 @@
       { art: window.art('fries', { peri: 1 }), title: t('ob3Title'), body: t('ob3Body') }
     ];
     const sl = slides[onboardStep] || slides[0];
-    return '<section class="screen active"><div class="obwrap">' +
+    return '<section class="screen active obscreen"><div class="obwrap">' +
       '<button class="obskip" data-act="obskip">' + t('skip') + '</button>' +
       '<div class="obart">' + sl.art + '</div>' +
       '<h1>' + sl.title + '</h1><p>' + sl.body + '</p>' +
@@ -1185,6 +1185,8 @@
       }
       state.favs = ['b4', 'p7', 'x1'];
     }
+    const obp = q.get('ob');
+    if (obp) { onboardStep = Math.min(2, Math.max(0, parseInt(obp, 10) - 1)); state.onboarded = false; screen = 'onboard'; render(); return; }
     if (!state.onboarded && !shot) { screen = 'onboard'; render(); return; }
     if (shot === 'onboard') { screen = 'onboard'; render(); return; }
     if (shot === 'item') { screen = 'home'; render(); openItem('b6'); return; }

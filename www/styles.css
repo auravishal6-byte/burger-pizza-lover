@@ -147,8 +147,9 @@ img,svg{display:block}
 .qty{display:inline-flex;align-items:center;gap:0;border:1.4px solid var(--brand);border-radius:11px;overflow:hidden}
 .qty button{width:34px;height:33px;color:var(--brand);font-weight:900;font-size:16px;display:grid;place-items:center}
 .qty b{min-width:26px;text-align:center;font-size:13.5px;font-weight:850;color:var(--brand)}
+.sheet-cta .btn{flex:1}
 .sheet-cta{position:sticky;bottom:0;background:var(--surface);padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;margin-top:16px}
-.btn{flex:1;height:50px;border-radius:15px;background:var(--brand);color:#fff;font-weight:850;font-size:14.5px;
+.btn{flex:0 0 auto;height:50px;border-radius:15px;background:var(--brand);color:#fff;font-weight:850;font-size:14.5px;
   display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:-.01em;box-shadow:0 8px 20px rgba(226,62,18,.28);transition:transform .14s}
 .btn:active{transform:scale(.98)}
 .btn.ghost{background:var(--surface2);color:var(--ink);box-shadow:none;border:1px solid var(--line)}
@@ -446,13 +447,14 @@ img,svg{display:block}
 .cart-item .thumb svg,.fthumb svg,.adminrow .thumb svg{border-radius:10px}
 
 /* onboarding + suggestions */
-.obwrap{min-height:100vh;display:flex;flex-direction:column;padding:22px 22px 30px;position:relative}
+.obwrap{min-height:100%;display:flex;flex-direction:column;padding:22px 22px calc(26px + env(safe-area-inset-bottom));position:relative}
+.obwrap .btn{margin-top:auto;width:100%}
 .obskip{position:absolute;right:18px;top:18px;font-size:12px;font-weight:800;color:var(--muted);padding:6px 10px;border-radius:9px;background:var(--surface2)}
 .obart{margin:26px auto 0;width:100%;max-width:280px;border-radius:26px;overflow:hidden;box-shadow:var(--shadow-lg)}
 .obart svg{width:100%;height:auto;display:block}
 .obwrap h1{margin:24px 0 8px;font-size:26px;line-height:1.14;font-weight:870;letter-spacing:-.04em}
 .obwrap p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink2)}
-.obdots{display:flex;gap:6px;margin:22px 0 auto}
+.obdots{display:flex;gap:6px;margin:22px 0 18px}
 .obdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
 .obdots i.on{width:22px;border-radius:4px;background:var(--brand)}
 .obdemo{margin-top:14px;text-align:center;font-size:10.5px;color:var(--muted);font-weight:700}
@@ -512,3 +514,7 @@ img,svg{display:block}
 #splash p{margin:0;font-size:12px;opacity:.85;font-weight:700;letter-spacing:.02em}
 #splash{animation:spout .45s ease 1.7s forwards}
 @keyframes spout{to{opacity:0;visibility:hidden}}
+
+.obscreen{padding-bottom:0}
+.obwrap{min-height:100vh}
+.obart{max-width:min(300px, 44vh)}

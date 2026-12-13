@@ -165,7 +165,22 @@
       itemsCount: 'items', emptySearch: 'No dish matched', emptySearchSub: 'Try "burger", "pizza" or "fries"',
       veg: 'Veg', nonveg: 'Non-veg', rating: 'rating', selectAddon: 'Choose', freeItem: 'Free item',
       progressTitle: 'Free pizza offer', unlockedAt: 'Unlocked at ₹600 of pizzas',
-      applyCouponFirst: 'Remove the coupon to pick a free dessert'
+      applyCouponFirst: 'Remove the coupon to pick a free dessert',
+      admin: 'Admin', adminShort: 'Menu, orders, offer',
+      adminMenu: 'Menu management', adminOrders: 'Orders', adminOffer: 'Offer settings',
+      addDish: 'Add dish', editDish: 'Edit dish', outOfStock: 'Out of stock', inStock: 'In stock',
+      save: 'Save', delete: 'Delete', edit: 'Edit',
+      threshold: 'Pizza threshold', maxValue: 'Free pizza max',
+      offerHint: 'When the pizza subtotal reaches the threshold, one pizza up to the max value is free.',
+      unlock: 'Unlock', pinWrong: 'Wrong PIN', pinSetTitle: 'Your admin PIN',
+      pinSetNote: 'This PIN is shown only once. Note it down - you need it to open admin again.',
+      pinGotIt: 'Got it', forgotPin: 'Forgot the PIN? Make a new one',
+      adminDemoNote: 'Demo admin over demo data. Everything stays on this phone.',
+      adminLocked: 'Admin locked', adminPinTitle: 'Enter admin PIN',
+      lockAdmin: 'Lock admin', ordersTotal: 'Orders', revenue: 'Total value', today: 'Today',
+      dishes: 'dishes', category: 'Category', price: 'Price', description: 'Description',
+      needNamePrice: 'Name and price are required', saved: 'Saved', deleted: 'Deleted',
+      statusUpdated: 'Status updated'
     },
     hi: {
       tagline: 'बर्गर, पिज़्ज़ा और बहुत कुछ',
@@ -206,7 +221,22 @@
       itemsCount: 'आइटम', emptySearch: 'कोई डिश नहीं मिली', emptySearchSub: '"बर्गर", "पिज़्ज़ा" या "फ्राइज़" आज़माओ',
       veg: 'वेज', nonveg: 'नॉन-वेज', rating: 'रेटिंग', selectAddon: 'चुनो', freeItem: 'मुफ़्त आइटम',
       progressTitle: 'मुफ़्त पिज़्ज़ा ऑफ़र', unlockedAt: '₹600 के पिज़्ज़ा पर मिलेगा',
-      applyCouponFirst: 'मुफ़्त डेज़र्ट के लिए पहले कूपन हटाओ'
+      applyCouponFirst: 'मुफ़्त डेज़र्ट के लिए पहले कूपन हटाओ',
+      admin: 'एडमिन', adminShort: 'मेन्यू, ऑर्डर, ऑफ़र',
+      adminMenu: 'मेन्यू मैनेजमेंट', adminOrders: 'ऑर्डर', adminOffer: 'ऑफ़र सेटिंग',
+      addDish: 'नई डिश जोड़ो', editDish: 'डिश बदलो', outOfStock: 'स्टॉक में नहीं', inStock: 'स्टॉक में',
+      save: 'सेव', delete: 'हटाओ', edit: 'बदलो',
+      threshold: 'पिज़्ज़ा थ्रेशोल्ड', maxValue: 'मुफ़्त पिज़्ज़ा की सीमा',
+      offerHint: 'पिज़्ज़ा का जोड़ थ्रेशोल्ड तक पहुँचे, तो सीमा तक का एक पिज़्ज़ा मुफ़्त।',
+      unlock: 'खोलो', pinWrong: 'गलत पिन', pinSetTitle: 'तुम्हारा एडमिन पिन',
+      pinSetNote: 'ये पिन सिर्फ़ एक बार दिखेगा। लिख लो - एडमिन खोलने के लिए चाहिए होगा।',
+      pinGotIt: 'समझ गया', forgotPin: 'पिन भूल गए? नया बनाओ',
+      adminDemoNote: 'डेमो डेटा पर डेमो एडमिन। सब कुछ इसी फ़ोन में रहता है।',
+      adminLocked: 'एडमिन बंद', adminPinTitle: 'एडमिन पिन डालो',
+      lockAdmin: 'एडमिन बंद करो', ordersTotal: 'ऑर्डर', revenue: 'कुल कीमत', today: 'आज',
+      dishes: 'डिश', category: 'कैटेगरी', price: 'कीमत', description: 'जानकारी',
+      needNamePrice: 'नाम और कीमत ज़रूरी है', saved: 'सेव हो गया', deleted: 'हट गया',
+      statusUpdated: 'स्टेटस बदल गया'
     }
   };
 

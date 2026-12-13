@@ -1,6 +1,6 @@
 /* Burger Pizza Lover - app logic */
 (function () {
-  const MENU = window.MENU, CATS = window.CATS, OFFERS = window.OFFERS, ADDONS = window.ADDONS;
+  const SEED = window.MENU, CATS = window.CATS, OFFERS = window.OFFERS, ADDONS = window.ADDONS;
   const OFFER = OFFERS[0];
   const $ = (s) => document.querySelector(s);
   const money = (n) => '\u20B9' + Math.round(n).toLocaleString('en-IN');
@@ -39,9 +39,11 @@
     cart: {}, freeId: null, favs: [], orders: [],
     profile: { name: 'Vishal', phone: '+91 74704 85117', address: 'Kurud, Dhamtari, Chhattisgarh' },
     query: '', filter: { cat: 'all', veg: null, max: null, sort: 'rating' },
-    pay: 'cod'
+    pay: 'cod',
+    menu: null, offer: { threshold: 600, max: 600 }, pin: null
   };
   let state = load();
+  const MENU = state.menu;
   let screen = 'home';
   let sheet = null;      // {kind:'item'|'free', id, addons:[], qty}
   let timer = null;
@@ -66,13 +68,18 @@
       const raw = readRaw();
       if (raw) {
         const s = JSON.parse(raw);
-        return Object.assign(JSON.parse(JSON.stringify(DEFAULT)), s, {
+        const out = Object.assign(JSON.parse(JSON.stringify(DEFAULT)), s, {
           filter: Object.assign({}, DEFAULT.filter, s.filter || {}),
-          profile: Object.assign({}, DEFAULT.profile, s.profile || {})
+          profile: Object.assign({}, DEFAULT.profile, s.profile || {}),
+          offer: Object.assign({ threshold: 600, max: 600 }, s.offer || {})
         });
+        if (!out.menu || !out.menu.length) out.menu = JSON.parse(JSON.stringify(SEED));
+        return out;
       }
     } catch (e) {}
-    return JSON.parse(JSON.stringify(DEFAULT));
+    const fresh = JSON.parse(JSON.stringify(DEFAULT));
+    fresh.menu = JSON.parse(JSON.stringify(SEED));
+    return fresh;
   }
   function save() { writeRaw(JSON.stringify(state)); }
 
@@ -122,11 +129,12 @@
     const lines = cartLines();
     const pizzas = lines.filter((l) => l.item.cat === 'pizzas');
     const pizzaSub = pizzas.reduce((s, l) => s + l.amount, 0);
-    const need = Math.max(0, 600 - pizzaSub);
-    const unlocked = pizzaSub >= 600;
+    const th = state.offer.threshold, cap = state.offer.max;
+    const need = Math.max(0, th - pizzaSub);
+    const unlocked = pizzaSub >= th;
     const freeItem = state.freeId && unlocked ? itemById(state.freeId) : null;
-    const freeValue = freeItem ? Math.min(freeItem.price, 600) : 0;
-    const eligible = MENU.filter((m) => m.cat === 'pizzas' && m.price <= 600);
+    const freeValue = freeItem ? Math.min(freeItem.price, cap) : 0;
+    const eligible = MENU.filter((m) => m.cat === 'pizzas' && m.price <= cap && !m.out);
     return { pizzaSub: pizzaSub, need: need, unlocked: unlocked, freeItem: freeItem, freeValue: freeValue, eligible: eligible, count: pizzas.length };
   }
   function bill() {
@@ -165,13 +173,13 @@
       '<svg viewBox="0 0 24 24" fill="' + (on ? '#E23744' : 'none') + '" stroke="' + (on ? '#E23744' : '#8C7668') + '" stroke-width="2.2"><path d="M12 20s-7-4.35-7-9.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7 3.5C19 15.65 12 20 12 20z"/></svg></button>';
   }
   function card(m) {
-    return '<article class="card" data-act="item" data-id="' + m.id + '">' +
+    return '<article class="card' + (m.out ? ' isout' : '') + '" data-act="item" data-id="' + m.id + '">' +
       '<div class="artwrap">' + window.art(m.art.k, m.art.o) + tagOf(m) + heart(m.id) + '</div>' +
       '<div class="body">' +
         '<div class="name">' + vmark(m.veg) + ' ' + nm(m) + '</div>' +
         '<div class="meta">' + stars(m.rating) + '<span>' + (m.votes > 999 ? (m.votes / 1000).toFixed(1) + 'k' : m.votes) + '</span></div>' +
         '<div class="row"><div class="price">' + money(m.price) + (m.mrp ? '<s>' + money(m.mrp) + '</s>' : '') + '</div>' +
-        '<button class="addbtn" data-act="quickadd" data-id="' + m.id + '">+</button></div>' +
+        (m.out ? '<span class="outbadge">' + t('outOfStock') + '</span>' : '<button class="addbtn" data-act="quickadd" data-id="' + m.id + '">+</button>') + '</div>' +
       '</div></article>';
   }
   function itemRow(m) { return card(m); }
@@ -271,12 +279,12 @@
 
   function offerCard() {
     const o = offerState();
-    const pct = Math.min(100, Math.round((o.pizzaSub / 600) * 100));
+    const pct = Math.min(100, Math.round((o.pizzaSub / state.offer.threshold) * 100));
     let html = '<div class="offerbox">' +
       '<div class="oh"><span class="pill">' + (state.lang === 'hi' ? 'ऑफ़र' : 'OFFER') + '</span><b>' + OFFER.headline + '</b></div>';
     if (!o.unlocked) {
       html += '<div class="prog"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="ptext">' + money(o.need) + ' ' + t('freeProgress') + ' <span>(' + money(o.pizzaSub) + '/600)</span></div>';
+        '<div class="ptext">' + money(o.need) + ' ' + t('freeProgress') + ' <span>(' + money(o.pizzaSub) + '/' + money(state.offer.threshold) + ')</span></div>';
     } else if (!o.freeItem) {
       html += '<div class="prog full"><i style="width:100%"></i></div>' +
         '<div class="ptext ok">' + ico('check', 13) + ' ' + t('freeUnlocked') + '</div>' +
@@ -364,7 +372,7 @@
       '<div class="sec" style="margin-top:-16px"><div class="map"><div class="road"></div><div class="road v"></div>' +
       '<svg class="route" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M14 38 L46 38 L46 14 L72 14" fill="none" stroke="#FF5A1F" stroke-width="1.6" stroke-dasharray="4 3" stroke-linecap="round" opacity=".55"/></svg>' +
       '<div class="rider" style="left:' + (stage === 0 ? '14%' : stage === 1 ? '46%' : '72%') + ';top:' + (stage === 0 ? '58%' : stage === 1 ? '42%' : '18%') + '">' + ico('scooter', 18) + '</div>' +
-      '<div class="pin2"><i>\ud83c\udfe0</i></div></div></div>' +
+      '<div class="pin2"><i>' + ico('home', 13) + '</i></div></div></div>' +
       '<div class="sec"><div class="steps">' + steps.map(function (s, i) {
         const cls = i < stage + 1 ? (i === stage ? 'now' : 'done') : '';
         return '<div class="step ' + cls + '"><div class="dot">' + (i < stage ? '\u2713' : i === stage ? '\u25cf' : i + 1) + '</div>' +
@@ -381,7 +389,7 @@
     const list = state.orders;
     return '<section class="screen active"><div class="bar"><button class="iconbtn" data-act="nav" data-screen="home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button><h2>' + t('history') + '</h2></div>' +
       (list.length ? '<div class="sec">' + list.map(function (o) {
-        return '<div class="order"><div class="top"><div><b>#' + o.id + '</b><small>' + o.when + ' \u00b7 ' + o.count + ' ' + t('itemsInOrder') + '</small></div>' +
+        return '<div class="order" data-act="track" data-id="' + o.id + '"><div class="top"><div><b>#' + o.id + '</b><small>' + o.when + ' \u00b7 ' + o.count + ' ' + t('itemsInOrder') + '</small></div>' +
           '<span class="status ' + (o.stage < 2 ? 'live' : '') + '">' + (o.stage === 0 ? t('preparing') : o.stage === 1 ? t('onTheWay') : t('delivered')) + '</span></div>' +
           '<div class="items">' + o.items.slice(0, 4).map((i) => '<span>' + i + '</span>').join('') + (o.items.length > 4 ? '<span>+' + (o.items.length - 4) + '</span>' : '') + '</div>' +
           '<div class="foot"><b>' + money(o.total) + '</b><button data-act="reorder" data-id="' + o.id + '">' + t('reorder') + '</button></div></div>';
@@ -413,14 +421,15 @@
           '<div class="rowitem" data-act="nav" data-screen="orders"><span class="ic">' + ico('receipt', 17) + '</span><div class="tt"><b>' + t('history') + '</b><small>' + state.orders.length + ' ' + (state.lang === 'hi' ? 'ऑर्डर' : 'orders') + '</small></div><span class="chev">\u203a</span></div>' +
           '<div class="rowitem" data-act="nav" data-screen="favs"><span class="ic">' + ico('heart', 17) + '</span><div class="tt"><b>' + t('favourites') + '</b><small>' + state.favs.length + ' ' + (state.lang === 'hi' ? 'डिश' : 'dishes') + '</small></div><span class="chev">\u203a</span></div>' +
           '<div class="rowitem" data-act="nav" data-screen="about"><span class="ic">' + ico('info', 17) + '</span><div class="tt"><b>' + t('about') + '</b><small>' + (state.lang === 'hi' ? 'डेमो ऐप' : 'Demo app') + '</small></div><span class="chev">\u203a</span></div>' +
+          '<div class="rowitem" data-act="admin"><span class="ic">' + ico('lock', 17) + '</span><div class="tt"><b>' + t('admin') + '</b><small>' + t('adminShort') + '</small></div><span class="chev">\u203a</span></div>' +
         '</div>' +
-        '<div class="madeby">' + t('madeBy') + ' \u00b7 v1.0</div>' +
+        '<div class="madeby">' + t('madeBy') + ' \u00b7 v1.1</div>' +
       '</div></section>' + nav();
   }
 
   function vAbout() {
     return '<section class="screen active"><div class="bar"><button class="iconbtn" data-act="nav" data-screen="profile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button><h2>' + t('about') + '</h2></div>' +
-      '<div class="sec"><div class="aboutbox"><div class="logo">\ud83c\udf54</div><h3>Burger Pizza Lover</h3><small>' + t('version') + ' 1.0</small>' +
+      '<div class="sec"><div class="aboutbox"><div class="logo">' + ico('burger', 40) + '</div><h3>Burger Pizza Lover</h3><small>' + t('version') + ' 1.1</small>' +
       '<p>' + t('aboutText') + '</p>' +
       '<div class="aboutrow"><span>' + t('madeBy') + '</span><b>Vishal</b></div>' +
       '<div class="aboutrow"><span>' + (state.lang === 'hi' ? 'ऑफ़र की शर्तें' : 'Offer terms') + '</span><b>' + OFFER.headline + '</b></div>' +
@@ -460,7 +469,17 @@
           }).join('') + '</div>' : '') +
         '<div class="optgroup"><h4>' + t('quantity') + '</h4><div class="opt"><span class="lbl"></span><span class="qty"><button data-act="sq" data-v="-1">\u2212</button><b>' + sheet.qty + '</b><button data-act="sq" data-v="1">+</button></span></div></div>' +
         '</div>' +
-        '<div class="sheet-cta"><button class="btn" data-act="addcart">' + t('addToCart') + ' \u00b7 ' + money((m.price + addonSum) * sheet.qty) + '</button></div>';
+        '<div class="sheet-cta">' + (m.out
+          ? '<button class="btn" disabled>' + t('outOfStock') + '</button>'
+          : '<button class="btn" data-act="addcart">' + t('addToCart') + ' \u00b7 ' + money((m.price + addonSum) * sheet.qty) + '</button>') + '</div>';
+    } else if (sheet.kind === 'pin') {
+      html = '<div class="grab"></div>' +
+        '<div class="sheet-body" style="padding-top:10px;text-align:center">' +
+        '<div class="admtag" style="margin:0 auto 10px">ADMIN</div>' +
+        '<h2 style="margin-top:0">' + t('pinSetTitle') + '</h2>' +
+        '<div class="pinbig">' + state.pin + '</div>' +
+        '<p class="desc" style="margin-bottom:18px">' + t('pinSetNote') + '</p>' +
+        '<button class="btn" data-act="closesheet">' + t('pinGotIt') + '</button></div>';
     } else {
       const o = offerState();
       html = '<div class="grab"></div><button class="close" data-act="closesheet">\u00d7</button>' +
@@ -503,6 +522,7 @@
       const o = state.order;
       if (!o) { clearInterval(timer); return; }
       const el = Math.floor((Date.now() - started) / 1000);
+      if (o.manual) { clearInterval(timer); return; }
       const stage = el < 10 ? 0 : el < 24 ? 1 : 2;
       if (stage !== o.stage) {
         o.stage = stage;
@@ -529,6 +549,181 @@
     toast(t('reorder'));
   }
 
+  /* ---------- admin (demo) ---------- */
+  const ARTFOR = { burgers: 'burger', pizzas: 'pizza', sides: 'fries', drinks: 'cup', desserts: 'donut', combos: 'combo' };
+  let adminOk = false;
+  let editId = null;
+
+  function adminGate() {
+    if (!state.pin) {
+      state.pin = String(Math.floor(1000 + Math.random() * 9000));
+      save();
+      sheet = { kind: 'pin' };
+      drawSheet();
+      return;
+    }
+    if (adminOk) { go('admin'); return; }
+    go('adminlock');
+  }
+
+  function adminBar(title, back) {
+    return '<div class="bar"><button class="iconbtn" data-act="nav" data-screen="' + (back || 'admin') + '">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button>' +
+      '<h2>' + title + '</h2><span class="admtag">ADMIN</span></div>';
+  }
+
+  function vAdminLock() {
+    return '<section class="screen active">' + adminBar(t('admin'), 'profile') +
+      '<div class="sec"><div class="lockbox">' +
+        '<div class="lockicon">' + ico('lock', 26) + '</div>' +
+        '<h3>' + t('adminPinTitle') + '</h3>' +
+        '<p>' + t('adminDemoNote') + '</p>' +
+        '<input id="pin" class="pininput" inputmode="numeric" maxlength="4" placeholder="\u2022\u2022\u2022\u2022">' +
+        '<button class="btn" data-act="unlock">' + t('unlock') + '</button>' +
+        '<button class="linkbtn" data-act="resetpin">' + t('forgotPin') + '</button>' +
+      '</div></div></section>' + nav();
+  }
+
+  function vAdmin() {
+    const orders = state.orders;
+    const revenue = orders.reduce((s, o) => s + o.total, 0);
+    const todayKey = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    const today = orders.filter((o) => (o.when || '').indexOf(todayKey) === 0).length;
+    const outCount = MENU.filter((m) => m.out).length;
+    return '<section class="screen active">' + adminBar(t('admin'), 'profile') +
+      '<div class="sec"><div class="demo-strip">' + ico('info', 15) + ' ' + t('adminDemoNote') + '</div>' +
+      '<div class="statgrid">' +
+        '<div class="stat"><small>' + t('ordersTotal') + '</small><b>' + orders.length + '</b></div>' +
+        '<div class="stat"><small>' + t('revenue') + '</small><b>' + money(revenue) + '</b></div>' +
+        '<div class="stat"><small>' + t('today') + '</small><b>' + today + '</b></div>' +
+      '</div></div>' +
+      '<div class="sec"><div class="rowcard">' +
+        '<div class="rowitem" data-act="adminmenu"><span class="ic">' + ico('burger', 17) + '</span><div class="tt"><b>' + t('adminMenu') + '</b><small>' + MENU.length + ' ' + t('dishes') + (outCount ? ' \u00b7 ' + outCount + ' ' + t('outOfStock') : '') + '</small></div><span class="chev">\u203a</span></div>' +
+        '<div class="rowitem" data-act="adminorders"><span class="ic">' + ico('receipt', 17) + '</span><div class="tt"><b>' + t('adminOrders') + '</b><small>' + orders.length + ' ' + (state.lang === 'hi' ? '\u0911\u0930\u094d\u0921\u0930' : 'orders') + '</small></div><span class="chev">\u203a</span></div>' +
+        '<div class="rowitem" data-act="adminoffer"><span class="ic">' + ico('gift', 17) + '</span><div class="tt"><b>' + t('adminOffer') + '</b><small>' + money(state.offer.threshold) + ' \u00b7 ' + t('maxValue') + ' ' + money(state.offer.max) + '</small></div><span class="chev">\u203a</span></div>' +
+      '</div>' +
+      '<button class="btn ghost" data-act="adminlock">' + t('lockAdmin') + '</button></div></section>' + nav();
+  }
+
+  function vAdminMenu() {
+    return '<section class="screen active">' + adminBar(t('adminMenu'), 'admin') +
+      '<div class="sec"><button class="btn" data-act="additem">+ ' + t('addDish') + '</button></div>' +
+      '<div class="sec">' + MENU.map(function (m) {
+        return '<div class="adminrow' + (m.out ? ' isout' : '') + '">' +
+          '<div class="thumb">' + window.art(m.art.k, m.art.o) + '</div>' +
+          '<div class="ai"><b>' + vmark(m.veg) + ' ' + nm(m) + '</b>' +
+            '<small>' + catName(CATS.find((c) => c.id === m.cat) || { en: m.cat, hi: m.cat }) + ' \u00b7 ' + money(m.price) + (m.out ? ' \u00b7 ' + t('outOfStock') : '') + '</small></div>' +
+          '<button class="stockbtn ' + (m.out ? 'off' : 'on') + '" data-act="stock" data-id="' + m.id + '">' + (m.out ? t('outOfStock') : t('inStock')) + '</button>' +
+          '<button class="editbtn" data-act="edititem" data-id="' + m.id + '">' + t('edit') + '</button>' +
+        '</div>';
+      }).join('') + '</div></section>' + nav();
+  }
+
+  function vAdminItem() {
+    const m = editId ? itemById(editId) : null;
+    const val = (v) => (v === undefined || v === null ? '' : String(v));
+    return '<section class="screen active">' + adminBar(m ? t('editDish') : t('addDish'), 'adminmenu') +
+      '<div class="sec"><div class="formcard">' +
+        '<label class="field"><span>' + t('name') + ' (English)</span><input id="f-name" value="' + val(m && m.en).replace(/"/g, '&quot;') + '" placeholder="Veg Burger"></label>' +
+        '<label class="field"><span>' + t('name') + ' (\u0939\u093f\u0902\u0926\u0940)</span><input id="f-namehi" value="' + val(m && m.hi).replace(/"/g, '&quot;') + '" placeholder="\u0935\u0947\u091c \u092c\u0930\u094d\u0917\u0930"></label>' +
+        '<label class="field"><span>' + t('category') + '</span><select id="f-cat">' + CATS.filter((c) => c.id !== 'all').map((c) =>
+          '<option value="' + c.id + '"' + (m && m.cat === c.id ? ' selected' : '') + '>' + catName(c) + '</option>').join('') + '</select></label>' +
+        '<div class="twofields">' +
+          '<label class="field"><span>' + t('price') + ' (\u20b9)</span><input id="f-price" inputmode="numeric" value="' + val(m && m.price) + '"></label>' +
+          '<label class="field"><span>MRP (\u20b9)</span><input id="f-mrp" inputmode="numeric" value="' + val(m && m.mrp) + '"></label>' +
+        '</div>' +
+        '<label class="field"><span>' + t('description') + '</span><input id="f-desc" value="' + val(m && m.desc).replace(/"/g, '&quot;') + '"></label>' +
+        '<div class="togglerow"><span>' + t('veg') + '</span><div class="switch ' + (!m || m.veg ? 'on' : '') + '" id="f-veg"></div></div>' +
+        '<div class="togglerow"><span>' + t('outOfStock') + '</span><div class="switch ' + (m && m.out ? 'on' : '') + '" id="f-out"></div></div>' +
+        '<button class="btn" data-act="saveitem" data-id="' + (m ? m.id : '') + '">' + t('save') + '</button>' +
+        (m ? '<button class="btn ghost danger" data-act="delitem" data-id="' + m.id + '">' + t('delete') + '</button>' : '') +
+      '</div></div></section>' + nav();
+  }
+
+  function vAdminOrders() {
+    if (!state.orders.length) {
+      return '<section class="screen active">' + adminBar(t('adminOrders'), 'admin') +
+        '<div class="empty"><div class="big">' + ico('receipt', 46) + '</div><h3>' + t('noOrders') + '</h3><p>' + t('noOrdersSub') + '</p></div></section>' + nav();
+    }
+    return '<section class="screen active">' + adminBar(t('adminOrders'), 'admin') +
+      '<div class="sec">' + state.orders.map(function (o) {
+        const st = o.stage || 0;
+        return '<div class="order"><div class="top"><div><b>#' + o.id + '</b><small>' + o.when + ' \u00b7 ' + o.count + ' ' + t('itemsInOrder') + '</small></div>' +
+          '<span class="status ' + (st < 2 ? 'live' : '') + '">' + (st === 0 ? t('preparing') : st === 1 ? t('onTheWay') : t('delivered')) + '</span></div>' +
+          '<div class="items">' + o.items.slice(0, 5).map((i) => '<span>' + i + '</span>').join('') + (o.items.length > 5 ? '<span>+' + (o.items.length - 5) + '</span>' : '') + '</div>' +
+          '<div class="foot"><b>' + money(o.total) + '</b><span class="adminmini">' + (o.saved ? t('freePizza') + ' ' + money(o.saved) : '') + '</span></div>' +
+          '<div class="stagebtns">' +
+            [t('preparing'), t('onTheWay'), t('delivered')].map((lbl, i) =>
+              '<button class="' + (st === i ? 'on' : '') + '" data-act="setstage" data-id="' + o.id + '" data-v="' + i + '">' + lbl + '</button>').join('') +
+          '</div></div>';
+      }).join('') + '</div></section>' + nav();
+  }
+
+  function vAdminOffer() {
+    const o = state.offer;
+    return '<section class="screen active">' + adminBar(t('adminOffer'), 'admin') +
+      '<div class="sec"><div class="formcard">' +
+        '<div class="offerpreview">' + money(o.threshold) + ' ka pizza, ' + money(o.max) + ' ka FREE</div>' +
+        '<label class="field"><span>' + t('threshold') + ' (\u20b9)</span><input id="f-th" inputmode="numeric" value="' + o.threshold + '"></label>' +
+        '<label class="field"><span>' + t('maxValue') + ' (\u20b9)</span><input id="f-max" inputmode="numeric" value="' + o.max + '"></label>' +
+        '<p class="hint">' + t('offerHint') + '</p>' +
+        '<button class="btn" data-act="saveoffer">' + t('save') + '</button>' +
+      '</div></div></section>' + nav();
+  }
+
+  function saveItem(id) {
+    const gv = (k) => { const e = document.getElementById(k); return e ? e.value.trim() : ''; };
+    const name = gv('f-name'), nameHi = gv('f-namehi') || name, cat = gv('f-cat');
+    const price = parseInt(gv('f-price'), 10), mrp = parseInt(gv('f-mrp'), 10);
+    const desc = gv('f-desc');
+    const veg = document.getElementById('f-veg').classList.contains('on') ? 1 : 0;
+    const out = document.getElementById('f-out').classList.contains('on');
+    if (!name || !price || price <= 0) { toast(t('needNamePrice')); return; }
+    if (id) {
+      const m = itemById(id);
+      if (!m) return;
+      m.en = name; m.hi = nameHi; m.cat = cat; m.price = price; m.mrp = mrp > 0 ? mrp : undefined;
+      m.desc = desc || m.desc; m.veg = veg; m.out = out;
+      m.art = { k: ARTFOR[cat] || m.art.k, o: { veg: veg } };
+    } else {
+      MENU.push({
+        id: 'c' + Date.now().toString(36), cat: cat, en: name, hi: nameHi, price: price,
+        mrp: mrp > 0 ? mrp : undefined, veg: veg, rating: 4.2, votes: 0,
+        desc: desc || 'Added from the admin panel.', art: { k: ARTFOR[cat] || 'burger', o: { veg: veg } },
+        tags: ['new'], out: out
+      });
+    }
+    save();
+    go('adminmenu');
+    toast(t('saved'));
+  }
+
+  function deleteItem(id) {
+    const i = MENU.findIndex((m) => m.id === id);
+    if (i < 0) return;
+    MENU.splice(i, 1);
+    Object.keys(state.cart).forEach((k) => { if (state.cart[k].id === id) delete state.cart[k]; });
+    state.favs = state.favs.filter((f) => f !== id);
+    if (state.freeId === id) state.freeId = null;
+    save();
+    go('adminmenu');
+    toast(t('deleted'));
+  }
+
+  function setStage(id, n) {
+    const o = state.orders.find((x) => x.id === id);
+    if (!o) return;
+    o.stage = n;
+    o.manual = true;
+    if (state.order && state.order.id === id) {
+      state.order.stage = n;
+      clearInterval(timer);
+    }
+    save();
+    render();
+    toast(t('statusUpdated'));
+  }
+
   /* ---------- render ---------- */
   function view() {
     switch (screen) {
@@ -540,6 +735,12 @@
       case 'favs': return vFavs();
       case 'profile': return vProfile();
       case 'about': return vAbout();
+      case 'admin': return vAdmin();
+      case 'adminlock': return vAdminLock();
+      case 'adminmenu': return vAdminMenu();
+      case 'adminitem': return vAdminItem();
+      case 'adminorders': return vAdminOrders();
+      case 'adminoffer': return vAdminOffer();
       default: return vHome();
     }
   }
@@ -572,7 +773,12 @@
     const act = el.dataset.act;
     if (act === 'nav') { go(el.dataset.screen); return; }
     if (act === 'item') { openItem(el.dataset.id); return; }
-    if (act === 'quickadd') { e.stopPropagation(); addToCart(el.dataset.id, [], 1); render(); return; }
+    if (act === 'quickadd') {
+      e.stopPropagation();
+      const it = itemById(el.dataset.id);
+      if (it && it.out) { toast(t('outOfStock')); return; }
+      addToCart(el.dataset.id, [], 1); render(); return;
+    }
     if (act === 'fav') {
       e.stopPropagation();
       const id = el.dataset.id, i = state.favs.indexOf(id);
@@ -589,7 +795,12 @@
     if (act === 'clearq') { state.query = ''; save(); render(); return; }
     if (act === 'goMenu') { go('menu'); return; }
     if (act === 'goCart') { go('cart'); return; }
-    if (act === 'closesheet') { closeSheet(); return; }
+    if (act === 'closesheet') {
+      const wasPin = sheet && sheet.kind === 'pin';
+      closeSheet();
+      if (wasPin) { adminOk = true; go('admin'); }
+      return;
+    }
     if (act === 'addon') {
       const id = el.dataset.id, i = sheet.addons.indexOf(id);
       if (i >= 0) sheet.addons.splice(i, 1); else sheet.addons.push(id);
@@ -619,10 +830,55 @@
     if (act === 'checkout') { go('pay'); return; }
     if (act === 'pay') { state.pay = el.dataset.v; save(); render(); return; }
     if (act === 'placeorder') { placeOrder(); return; }
-    if (act === 'reorder') { reorder(el.dataset.id); return; }
+    if (act === 'reorder') { e.stopPropagation(); reorder(el.dataset.id); return; }
+    if (act === 'track') {
+      const ord = state.orders.find((x) => x.id === el.dataset.id);
+      if (ord) { state.order = ord; go('tracking'); }
+      return;
+    }
     if (act === 'lang') { state.lang = el.dataset.v; save(); render(); return; }
     if (act === 'theme') { state.theme = state.theme === 'dark' ? 'light' : 'dark'; save(); render(); return; }
     if (act === 'rider') { toast(state.lang === 'hi' ? 'डेमो ऐप - कोई असली राइडर नहीं' : 'Demo app - there is no real rider'); return; }
+    if (act === 'admin') { adminGate(); return; }
+    if (act === 'unlock') {
+      const el2 = document.getElementById('pin');
+      if (el2 && el2.value.trim() === state.pin) { adminOk = true; go('admin'); }
+      else { toast(t('pinWrong')); }
+      return;
+    }
+    if (act === 'resetpin') {
+      state.pin = String(Math.floor(1000 + Math.random() * 9000));
+      save();
+      sheet = { kind: 'pin' };
+      drawSheet();
+      return;
+    }
+    if (act === 'adminlock') { adminOk = false; go('profile'); toast(t('adminLocked')); return; }
+    if (act === 'adminmenu') { go('adminmenu'); return; }
+    if (act === 'adminorders') { go('adminorders'); return; }
+    if (act === 'adminoffer') { go('adminoffer'); return; }
+    if (act === 'additem') { editId = null; go('adminitem'); return; }
+    if (act === 'edititem') { editId = el.dataset.id; go('adminitem'); return; }
+    if (act === 'saveitem') { saveItem(el.dataset.id); return; }
+    if (act === 'delitem') { deleteItem(el.dataset.id); return; }
+    if (act === 'stock') {
+      const m = itemById(el.dataset.id);
+      if (m) {
+        m.out = !m.out;
+        if (m.out) Object.keys(state.cart).forEach((k) => { if (state.cart[k].id === m.id) delete state.cart[k]; });
+        save(); render(); toast(m.out ? t('outOfStock') : t('inStock'));
+      }
+      return;
+    }
+    if (act === 'setstage') { setStage(el.dataset.id, +el.dataset.v); return; }
+    if (act === 'saveoffer') {
+      const th = parseInt((document.getElementById('f-th') || {}).value, 10);
+      const mx = parseInt((document.getElementById('f-max') || {}).value, 10);
+      if (!th || th <= 0 || !mx || mx <= 0) { toast(t('needNamePrice')); return; }
+      state.offer = { threshold: th, max: mx };
+      save(); render(); toast(t('saved'));
+      return;
+    }
   });
 
   document.addEventListener('input', function (e) {

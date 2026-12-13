@@ -118,9 +118,11 @@
   const OFFERS = [
     {
       id: 'PIZZA600', kind: 'pizza600', headline: '600 ka pizza, 600 ka FREE',
+      headlineHi: '\u20b9600 \u0915\u093e \u092a\u093f\u091c\u093c\u094d\u091c\u093c\u093e, \u20b9600 \u092e\u0941\u092b\u093c\u094d\u0924',
       en: 'Buy pizzas worth 600 and get one more pizza up to 600 free.',
-      hi: '600 ke pizza kharido, 600 tak ka ek pizza muft.',
+      hi: '\u20b9600 \u0915\u0947 \u092a\u093f\u091c\u093c\u094d\u091c\u093c\u093e \u0932\u094b, \u20b9600 \u0924\u0915 \u0915\u093e \u090f\u0915 \u092a\u093f\u091c\u093c\u094d\u091c\u093c\u093e \u092e\u0941\u092b\u093c\u094d\u0924\u0964',
       terms: 'Demo offer. Pizza subtotal (pizzas only, before fees and taxes) must reach 600. One free pizza per order, max value 600. The free pizza does not count toward the 600 and cannot unlock itself.',
+      termsHi: '\u0921\u0947\u092e\u094b \u0911\u092b\u093c\u0930\u0964 \u0938\u093f\u0930\u094d\u092b\u093c \u092a\u093f\u091c\u093c\u094d\u091c\u093c\u094b\u0902 \u0915\u093e \u091c\u094b\u0921\u093c (\u092b\u0940\u0938 \u0914\u0930 \u091f\u0948\u0915\u094d\u0938 \u0938\u0947 \u092a\u0939\u0932\u0947) 600 \u0924\u0915 \u092a\u0939\u0941\u0902\u091a\u0928\u093e \u091a\u093e\u0939\u093f\u090f\u0964 \u090f\u0915 \u0911\u0930\u094d\u0921\u0930 \u092e\u0947\u0902 \u090f\u0915 \u092a\u093f\u091c\u093c\u094d\u091c\u093c\u093e \u092e\u0941\u092b\u093c\u094d\u0924, \u0915\u0940\u092e\u0924 600 \u0924\u0915\u0964 \u092e\u0941\u092b\u093c\u094d\u0924 \u092a\u093f\u091c\u093c\u094d\u091c\u093c\u093e 600 \u0915\u0947 \u091c\u094b\u0921\u093c \u092e\u0947\u0902 \u0928\u0939\u0940\u0902 \u0917\u093f\u0928\u093e \u091c\u093e\u0924\u093e \u0914\u0930 \u0935\u094b \u0916\u0941\u0926 \u0915\u094b \u0905\u0928\u0932\u0949\u0915 \u0928\u0939\u0940\u0902 \u0915\u0930 \u0938\u0915\u0924\u093e\u0964',
       auto: true
     }
   ];
@@ -180,7 +182,30 @@
       lockAdmin: 'Lock admin', ordersTotal: 'Orders', revenue: 'Total value', today: 'Today',
       dishes: 'dishes', category: 'Category', price: 'Price', description: 'Description',
       needNamePrice: 'Name and price are required', saved: 'Saved', deleted: 'Deleted',
-      statusUpdated: 'Status updated'
+      statusUpdated: 'Status updated',
+      skip: 'Skip', next: 'Next', start: 'Start ordering', back: 'Back',
+      ob1Title: 'Burgers, pizzas, all of it', ob1Body: 'A full menu of 64 dishes with pictures, prices, ratings and a cart that adds up properly.',
+      ob2Title: '600 ka pizza, 600 FREE', ob2Body: 'Pizzas worth 600 unlock one more pizza up to 600 free. Pick it in the cart, it shows as FREE.',
+      ob3Title: 'Demo app, offline', ob3Body: 'There is no restaurant and no payment behind this. Nothing is ever charged. Everything works without internet.',
+      recent: 'Recent searches', suggestions: 'Suggestions', clearRecent: 'Clear',
+      checkoutTitle: 'Checkout', savedAddresses: 'Saved addresses', addAddress: 'Add address',
+      addressLabel: 'Label (Home, Shop)', addressLine: 'House, street', addressArea: 'Area, city, PIN',
+      saveAddress: 'Save address', deliverySlot: 'Delivery time', slotNow: 'Now (30-35 min)', slotLater: 'Choose a time',
+      continueToPay: 'Continue to payment', changeAddr: 'Change',
+      payUpi: 'UPI', payCard: 'Card', payCod: 'Cash on delivery',
+      payUpiNote: 'Demo UPI. No app opens and no money moves.', payCardNote: 'Demo card. No card number is taken, shown or saved.',
+      payCodNote: 'Pay the (demo) rider in cash.', noCardDetails: 'This app never asks for card details.',
+      deliveringTo: 'Delivering to', cancelOrder: 'Cancel order', cancelNote: 'You can cancel before the order is on the way.',
+      cancelConfirm: 'Cancel this order?', keepOrder: 'Keep order', yesCancel: 'Cancel order',
+      cancelled: 'Cancelled', refunded: 'Refunded (demo)', refundNote: 'Demo refund - no money was ever taken.',
+      rateTitle: 'How was the food?', rateNote: 'Your rating is saved on this phone.', rateCta: 'Rate your order',
+      submit: 'Submit', thanks: 'Thanks for the rating', yourRating: 'Your rating',
+      reviews: 'ratings', avgRating: 'Average rating', noReviews: 'No ratings yet',
+      alsoLike: 'You also order these', pairsWell: 'Goes well with this',
+      notifTitle: 'Order update', notifOn: 'Status notifications', notifBody: 'Burger Pizza Lover',
+      orderCancelledToast: 'Order cancelled', selectAddress: 'Select a delivery address', selectSlot: 'Pick a delivery time',
+      cardName: 'Name on card', cardNo: 'Card number', cardExp: 'MM/YY', cardCvv: 'CVV',
+      cardBlocked: 'Card details are not accepted in this demo app.'
     },
     hi: {
       tagline: 'बर्गर, पिज़्ज़ा और बहुत कुछ',
@@ -236,7 +261,30 @@
       lockAdmin: 'एडमिन बंद करो', ordersTotal: 'ऑर्डर', revenue: 'कुल कीमत', today: 'आज',
       dishes: 'डिश', category: 'कैटेगरी', price: 'कीमत', description: 'जानकारी',
       needNamePrice: 'नाम और कीमत ज़रूरी है', saved: 'सेव हो गया', deleted: 'हट गया',
-      statusUpdated: 'स्टेटस बदल गया'
+      statusUpdated: 'स्टेटस बदल गया',
+      skip: 'छोड़ो', next: 'आगे', start: 'ऑर्डर शुरू करो', back: 'पीछे',
+      ob1Title: 'बर्गर, पिज़्ज़ा, सब कुछ', ob1Body: '64 डिश का पूरा मेन्यू - तस्वीर, कीमत, रेटिंग, और सही हिसाब लगाता कार्ट।',
+      ob2Title: '₹600 का पिज़्ज़ा, ₹600 मुफ़्त', ob2Body: '₹600 के पिज़्ज़ा पर ₹600 तक का एक पिज़्ज़ा मुफ़्त। कार्ट में चुनो, वहाँ FREE दिखेगा।',
+      ob3Title: 'डेमो ऐप, बिना इंटरनेट', ob3Body: 'इसके पीछे कोई रेस्टोरेंट नहीं, कोई पेमेंट नहीं। पैसा कभी नहीं कटता। सब कुछ बिना इंटरनेट चलता है।',
+      recent: 'पिछली खोज', suggestions: 'सुझाव', clearRecent: 'हटाओ',
+      checkoutTitle: 'चेकआउट', savedAddresses: 'सेव किए पते', addAddress: 'पता जोड़ो',
+      addressLabel: 'नाम (घर, दुकान)', addressLine: 'मकान, गली', addressArea: 'इलाका, शहर, पिन',
+      saveAddress: 'पता सेव करो', deliverySlot: 'डिलीवरी का समय', slotNow: 'अभी (30-35 मिनट)', slotLater: 'समय चुनो',
+      continueToPay: 'पेमेंट पर जाओ', changeAddr: 'बदलो',
+      payUpi: 'यूपीआई', payCard: 'कार्ड', payCod: 'कैश ऑन डिलीवरी',
+      payUpiNote: 'डेमो यूपीआई। कोई ऐप नहीं खुलता, पैसा नहीं जाता।', payCardNote: 'डेमो कार्ड। कार्ड नंबर न लिया जाता है, न दिखाया जाता है, न सेव होता है।',
+      payCodNote: '(डेमो) राइडर को कैश देना है।', noCardDetails: 'ये ऐप कभी कार्ड की जानकारी नहीं माँगता।',
+      deliveringTo: 'डिलीवरी यहाँ', cancelOrder: 'ऑर्डर रद्द करो', cancelNote: 'ऑर्डर रास्ते में निकलने से पहले रद्द कर सकते हो।',
+      cancelConfirm: 'ये ऑर्डर रद्द करें?', keepOrder: 'ऑर्डर रखो', yesCancel: 'ऑर्डर रद्द करो',
+      cancelled: 'रद्द हुआ', refunded: 'रिफ़ंड (डेमो)', refundNote: 'डेमो रिफ़ंड - पैसा कभी कटा ही नहीं था।',
+      rateTitle: 'खाना कैसा था?', rateNote: 'तुम्हारी रेटिंग इसी फ़ोन में सेव होती है।', rateCta: 'ऑर्डर को रेट करो',
+      submit: 'भेजो', thanks: 'रेटिंग के लिए धन्यवाद', yourRating: 'तुम्हारी रेटिंग',
+      reviews: 'रेटिंग', avgRating: 'औसत रेटिंग', noReviews: 'अभी कोई रेटिंग नहीं',
+      alsoLike: 'ये भी मँगाते हैं', pairsWell: 'इसके साथ अच्छा लगेगा',
+      notifTitle: 'ऑर्डर अपडेट', notifOn: 'स्टेटस नोटिफ़िकेशन', notifBody: 'बर्गर पिज़्ज़ा लवर',
+      orderCancelledToast: 'ऑर्डर रद्द हो गया', selectAddress: 'डिलीवरी का पता चुनो', selectSlot: 'डिलीवरी का समय चुनो',
+      cardName: 'कार्ड पर नाम', cardNo: 'कार्ड नंबर', cardExp: 'MM/YY', cardCvv: 'CVV',
+      cardBlocked: 'इस डेमो ऐप में कार्ड की जानकारी नहीं ली जाती।'
     }
   };
 

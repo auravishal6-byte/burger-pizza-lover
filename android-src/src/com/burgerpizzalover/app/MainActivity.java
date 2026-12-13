@@ -1,6 +1,14 @@
 package com.burgerpizzalover.app;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -43,8 +51,40 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient());
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.addJavascriptInterface(new Store(), "NativeStore");
+        web.addJavascriptInterface(new Notifier(), "AndroidNotify");
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 7);
+        }
         setContentView(web);
         web.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    public class Notifier {
+        @JavascriptInterface
+        public void notify(String title, String body) {
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm == null) return;
+                if (Build.VERSION.SDK_INT >= 26) {
+                    NotificationChannel ch = new NotificationChannel("orders", "Order updates", NotificationManager.IMPORTANCE_DEFAULT);
+                    nm.createNotificationChannel(ch);
+                }
+                Intent i = new Intent(MainActivity.this, MainActivity.class);
+                i.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+                PendingIntent pi = PendingIntent.getActivity(MainActivity.this, 0, i, flags);
+                Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                        ? new Notification.Builder(MainActivity.this, "orders")
+                        : new Notification.Builder(MainActivity.this);
+                b.setContentTitle(title).setContentText(body)
+                        .setSmallIcon(android.R.drawable.ic_menu_myplaces)
+                        .setContentIntent(pi).setAutoCancel(true);
+                nm.notify((int) (System.currentTimeMillis() % 100000), b.build());
+            } catch (Throwable t) {
+                // a demo notification must never crash the app
+            }
+        }
     }
 
     public class Store {

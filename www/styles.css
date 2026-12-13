@@ -438,3 +438,77 @@ img,svg{display:block}
 .stagebtns button{flex:1;font-size:10.5px;font-weight:820;padding:8px 4px;border-radius:9px;background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
 .stagebtns button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
 .adminmini{font-size:10.5px;color:var(--muted);font-weight:700}
+
+/* photo-style art fills its box */
+.card .artwrap{padding:0;background:none}
+.card .artwrap svg{border-radius:20px 20px 0 0}
+.cart-item .thumb,.fthumb,.adminrow .thumb{background:none}
+.cart-item .thumb svg,.fthumb svg,.adminrow .thumb svg{border-radius:10px}
+
+/* onboarding + suggestions */
+.obwrap{min-height:100vh;display:flex;flex-direction:column;padding:22px 22px 30px;position:relative}
+.obskip{position:absolute;right:18px;top:18px;font-size:12px;font-weight:800;color:var(--muted);padding:6px 10px;border-radius:9px;background:var(--surface2)}
+.obart{margin:26px auto 0;width:100%;max-width:280px;border-radius:26px;overflow:hidden;box-shadow:var(--shadow-lg)}
+.obart svg{width:100%;height:auto;display:block}
+.obwrap h1{margin:24px 0 8px;font-size:26px;line-height:1.14;font-weight:870;letter-spacing:-.04em}
+.obwrap p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink2)}
+.obdots{display:flex;gap:6px;margin:22px 0 auto}
+.obdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.obdots i.on{width:22px;border-radius:4px;background:var(--brand)}
+.obdemo{margin-top:14px;text-align:center;font-size:10.5px;color:var(--muted);font-weight:700}
+.sugwrap{padding:2px 16px 6px}
+.sughead{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:850;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.sughead button{font-size:10.5px;font-weight:800;color:var(--brand);text-transform:none;letter-spacing:0}
+.sugrow{display:flex;align-items:center;gap:9px;padding:9px 11px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;color:var(--ink2);font-size:12.5px;font-weight:750}
+.sugrow svg{color:var(--muted);flex:0 0 auto}
+.sugrow b{flex:1;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sugrow span{color:var(--muted);font-weight:800;font-size:11.5px}
+
+/* checkout, payments, reviews, recommendations */
+.slotbox{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow)}
+.slotbox h4{margin:0 0 10px;font-size:13px;font-weight:850}
+.slots{display:flex;gap:8px;flex-wrap:wrap}
+.slot{padding:9px 13px;border-radius:11px;border:1.3px solid var(--line);background:var(--surface2);font-size:12px;font-weight:800;color:var(--ink2)}
+.slot.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.addrstrip{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:10px 12px;font-size:11.5px;color:var(--ink2);margin-bottom:10px}
+.addrstrip span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}
+.addrstrip b{font-size:11px;color:var(--brand);font-weight:850;white-space:nowrap}
+.addrrow{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.addrrow .ai b{font-size:12.5px;font-weight:820;display:block}
+.addrrow .ai small{font-size:11px;color:var(--muted);line-height:1.4}
+.refundbox{display:flex;flex-direction:column;gap:2px;background:color-mix(in srgb,var(--veg) 12%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--veg) 40%,transparent);border-radius:14px;padding:12px 14px;margin-top:12px}
+.refundbox b{font-size:12px;color:var(--ok);letter-spacing:.03em}
+.refundbox span{font-size:15px;font-weight:860}
+.refundbox small{font-size:10.5px;color:var(--muted)}
+.refundtag{font-size:10px;font-weight:850;letter-spacing:.05em;text-transform:uppercase;color:var(--ok);background:color-mix(in srgb,var(--veg) 12%,transparent);padding:5px 8px;border-radius:7px}
+.status.cancel{background:color-mix(in srgb,var(--nonveg) 12%,transparent);color:var(--nonveg)}
+.btn.ghost.danger{color:var(--nonveg)}
+.revsum{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted);margin:6px 0}
+.revrow{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line)}
+.revrow b{color:var(--gold);font-size:10px;letter-spacing:.1em}
+.revrow small{font-size:11px;color:var(--muted)}
+.recrail{display:flex;gap:10px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.recrail::-webkit-scrollbar{display:none}
+.recrail.wide{padding-bottom:6px}
+.reccard{position:relative;flex:0 0 104px;background:var(--surface2);border-radius:14px;overflow:hidden;padding-bottom:8px;border:1px solid var(--line)}
+.recart{height:74px;overflow:hidden}
+.recart svg{width:100%;height:100%}
+.reccard b{display:block;font-size:10.5px;font-weight:800;padding:6px 8px 0;line-height:1.25;letter-spacing:-.01em}
+.reccard small{display:block;font-size:10px;color:var(--muted);padding:0 8px;font-weight:700}
+.recadd{position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:7px;background:var(--brand);color:#fff;font-weight:900;font-size:13px;display:grid;place-items:center}
+.starpick{display:flex;gap:8px;justify-content:center;margin:14px 0 6px}
+.starpick button{font-size:30px;line-height:1;color:var(--line)}
+.starpick button.on{color:var(--gold)}
+
+/* splash */
+#splash{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,#FF9A57 0%,#FF5A1F 55%,#D8380F 100%);color:#fff;gap:6px;
+  transition:opacity .45s ease,visibility .45s}
+#splash.gone{opacity:0;visibility:hidden}
+#splash .sp-art{width:190px;height:190px;border-radius:44px;overflow:hidden;box-shadow:0 18px 44px rgba(80,20,0,.35);background:#FFF3E4}
+#splash .sp-art svg{width:100%;height:100%}
+#splash h1{margin:16px 0 0;font-size:22px;font-weight:880;letter-spacing:-.03em}
+#splash p{margin:0;font-size:12px;opacity:.85;font-weight:700;letter-spacing:.02em}
+#splash{animation:spout .45s ease 1.7s forwards}
+@keyframes spout{to{opacity:0;visibility:hidden}}

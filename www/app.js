@@ -5,6 +5,8 @@
   const $ = (s) => document.querySelector(s);
   const money = (n) => '\u20B9' + Math.round(n).toLocaleString('en-IN');
   const KEY = 'bpl.v1';
+  const offerHeadline = () => (state.lang === 'hi' && OFFER.headlineHi) ? OFFER.headlineHi : OFFER.headline;
+  const offerTerms = () => (state.lang === 'hi' && OFFER.termsHi) ? OFFER.termsHi : OFFER.terms;
 
   const ICO = {
     grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
@@ -39,8 +41,10 @@
     cart: {}, freeId: null, favs: [], orders: [],
     profile: { name: 'Vishal', phone: '+91 74704 85117', address: 'Kurud, Dhamtari, Chhattisgarh' },
     query: '', filter: { cat: 'all', veg: null, max: null, sort: 'rating' },
-    pay: 'cod',
-    menu: null, offer: { threshold: 600, max: 600 }, pin: null
+    pay: 'upi',
+    menu: null, offer: { threshold: 600, max: 600 }, pin: null,
+    onboarded: false, reviews: {}, recents: [], notifs: true,
+    addresses: null, addrId: null, slot: 'now'
   };
   let state = load();
   const MENU = state.menu;
@@ -71,14 +75,19 @@
         const out = Object.assign(JSON.parse(JSON.stringify(DEFAULT)), s, {
           filter: Object.assign({}, DEFAULT.filter, s.filter || {}),
           profile: Object.assign({}, DEFAULT.profile, s.profile || {}),
-          offer: Object.assign({ threshold: 600, max: 600 }, s.offer || {})
+          offer: Object.assign({ threshold: 600, max: 600 }, s.offer || {}),
+          reviews: s.reviews || {}, recents: s.recents || []
         });
+        if (!out.addresses || !out.addresses.length) out.addresses = [{ id: 'a1', label: 'Home', line: out.profile.address, area: '', phone: out.profile.phone }];
+        if (!out.addrId) out.addrId = out.addresses[0].id;
         if (!out.menu || !out.menu.length) out.menu = JSON.parse(JSON.stringify(SEED));
         return out;
       }
     } catch (e) {}
     const fresh = JSON.parse(JSON.stringify(DEFAULT));
     fresh.menu = JSON.parse(JSON.stringify(SEED));
+    fresh.addresses = [{ id: 'a1', label: 'Home', line: fresh.profile.address, area: '', phone: fresh.profile.phone }];
+    fresh.addrId = 'a1';
     return fresh;
   }
   function save() { writeRaw(JSON.stringify(state)); }
@@ -155,6 +164,26 @@
     clearTimeout(toastT);
     toastT = setTimeout(() => el.classList.remove('on'), 1900);
   }
+  function ratingOf(m) {
+    const r = state.reviews[m.id] || [];
+    if (!r.length) return m.rating;
+    const avg = r.reduce((s2, x) => s2 + x.stars, 0) / r.length;
+    return Math.round(((m.rating * 3 + avg * r.length) / (3 + r.length)) * 10) / 10;
+  }
+  function reviewCount(m) { return (state.reviews[m.id] || []).length; }
+  function addRecent(q2) {
+    q2 = (q2 || '').trim();
+    if (q2.length < 2) return;
+    state.recents = [q2].concat(state.recents.filter(function (x) { return x.toLowerCase() !== q2.toLowerCase(); })).slice(0, 6);
+    save();
+  }
+  function currentAddr() {
+    return (state.addresses || []).find(function (a) { return a.id === state.addrId; }) || (state.addresses || [])[0] || { label: 'Home', line: state.profile.address };
+  }
+  function slotLabel() {
+    if (state.slot === 'now') return t('slotNow');
+    return state.slot;
+  }
   function itemsLabel(n) {
     if (n === 1) return '1 ' + (state.lang === 'hi' ? '\u0906\u0907\u091f\u092e' : 'item');
     return n + ' ' + t('itemsCount');
@@ -177,12 +206,30 @@
       '<div class="artwrap">' + window.art(m.art.k, m.art.o) + tagOf(m) + heart(m.id) + '</div>' +
       '<div class="body">' +
         '<div class="name">' + vmark(m.veg) + ' ' + nm(m) + '</div>' +
-        '<div class="meta">' + stars(m.rating) + '<span>' + (m.votes > 999 ? (m.votes / 1000).toFixed(1) + 'k' : m.votes) + '</span></div>' +
+        '<div class="meta">' + stars(ratingOf(m)) + '<span>' + ((m.votes + reviewCount(m)) > 999 ? ((m.votes + reviewCount(m)) / 1000).toFixed(1) + 'k' : (m.votes + reviewCount(m))) + '</span></div>' +
         '<div class="row"><div class="price">' + money(m.price) + (m.mrp ? '<s>' + money(m.mrp) + '</s>' : '') + '</div>' +
         (m.out ? '<span class="outbadge">' + t('outOfStock') + '</span>' : '<button class="addbtn" data-act="quickadd" data-id="' + m.id + '">+</button>') + '</div>' +
       '</div></article>';
   }
   function itemRow(m) { return card(m); }
+
+  function recsFor(m, n) {
+    const pairs = { burgers: ['sides', 'drinks'], pizzas: ['sides', 'drinks'], sides: ['drinks', 'desserts'], drinks: ['desserts', 'sides'], desserts: ['drinks'], combos: ['desserts', 'drinks'] };
+    const want = pairs[m.cat] || ['sides'];
+    let out = MENU.filter(function (x) { return x.id !== m.id && !x.out && want.indexOf(x.cat) >= 0; });
+    out.sort(function (a, b) { return ratingOf(b) - ratingOf(a); });
+    if (out.length < (n || 3)) {
+      const extra = MENU.filter(function (x) { return x.id !== m.id && !x.out && out.indexOf(x) < 0; })
+        .sort(function (a, b) { return ratingOf(b) - ratingOf(a); });
+      out = out.concat(extra);
+    }
+    return out.slice(0, n || 3);
+  }
+  function cartRecs() {
+    const inCart = cartLines().map(function (l) { return l.item.cat; });
+    const pick = MENU.filter(function (x) { return !x.out && inCart.indexOf(x.cat) < 0; }).sort(function (a, b) { return ratingOf(b) - ratingOf(a); });
+    return (pick.length ? pick : MENU.filter(function (x) { return !x.out; })).slice(0, 4);
+  }
 
   function filtered() {
     const f = state.filter;
@@ -242,9 +289,9 @@
         '</div></div>' +
 
       '<div class="sec"><div class="offerbox" data-act="goCart">' +
-        '<div class="oh"><span class="pill">' + (state.lang === 'hi' ? 'ऑफ़र' : 'OFFER') + '</span><b>' + OFFER.headline + '</b></div>' +
+        '<div class="oh"><span class="pill">' + (state.lang === 'hi' ? 'ऑफ़र' : 'OFFER') + '</span><b>' + offerHeadline() + '</b></div>' +
         '<p>' + (state.lang === 'hi' ? OFFER.hi : OFFER.en) + '</p>' +
-        '<div class="terms">' + OFFER.terms + '</div>' +
+        '<div class="terms">' + offerTerms() + '</div>' +
       '</div></div>' +
 
       '<div class="sec"><div class="sec-head"><h3>' + t('best') + '</h3><span data-act="cat" data-cat="all">' + t('seeAll') + '</span></div>' +
@@ -263,6 +310,7 @@
       '<div class="searchbar2"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>' +
         '<input id="q" placeholder="' + t('search') + '" value="' + (state.query || '').replace(/"/g, '&quot;') + '">' +
         (state.query ? '<button class="xbtn" data-act="clearq">\u00d7</button>' : '') + '</div>' +
+      '<div id="sugbox">' + sugBox() + '</div>' +
       '<div class="chips" style="padding-left:16px">' + CATS.map((c) =>
         '<button class="chip ' + (state.filter.cat === c.id ? 'on' : '') + '" data-act="cat" data-cat="' + c.id + '"><span class="em">' + ico(CATICON[c.id], 14) + '</span> ' + catName(c) + '</button>').join('') + '</div>' +
       '<div class="filters">' +
@@ -281,7 +329,7 @@
     const o = offerState();
     const pct = Math.min(100, Math.round((o.pizzaSub / state.offer.threshold) * 100));
     let html = '<div class="offerbox">' +
-      '<div class="oh"><span class="pill">' + (state.lang === 'hi' ? 'ऑफ़र' : 'OFFER') + '</span><b>' + OFFER.headline + '</b></div>';
+      '<div class="oh"><span class="pill">' + (state.lang === 'hi' ? 'ऑफ़र' : 'OFFER') + '</span><b>' + offerHeadline() + '</b></div>';
     if (!o.unlocked) {
       html += '<div class="prog"><i style="width:' + pct + '%"></i></div>' +
         '<div class="ptext">' + money(o.need) + ' ' + t('freeProgress') + ' <span>(' + money(o.pizzaSub) + '/' + money(state.offer.threshold) + ')</span></div>';
@@ -294,7 +342,7 @@
         '<div class="freeline"><span>' + nm(o.freeItem) + '</span><b>' + t('free') + '</b></div>' +
         '<button class="linkbtn" data-act="free">' + t('change') + '</button>';
     }
-    html += '<div class="terms">' + OFFER.terms + '</div></div>';
+    html += '<div class="terms">' + offerTerms() + '</div></div>';
     return html;
   }
 
@@ -315,7 +363,7 @@
       '<div class="sec"><div class="lines">' + lines.map(function (l) {
         return '<div class="cart-item"><div class="thumb">' + window.art(l.item.art.k, l.item.art.o) + '</div>' +
           '<div class="info"><b>' + vmark(l.item.veg) + ' ' + nm(l.item) + '</b>' +
-          '<small>' + (l.addons.length ? l.addons.map((a) => aname(addonById(a) || {})).join(', ') : money(l.item.price) + ' each') + '</small>' +
+          '<small>' + (l.addons.length ? l.addons.map((a) => aname(addonById(a) || {})).join(', ') : money(l.item.price) + (state.lang === 'hi' ? ' प्रति' : ' each')) + '</small>' +
           '<div class="qty" style="margin-top:6px"><button data-act="dec" data-key="' + l.key + '">\u2212</button><b>' + l.qty + '</b><button data-act="inc" data-key="' + l.key + '">+</button></div></div>' +
           '<div class="rt"><b>' + money(l.amount) + '</b><button class="rm" data-act="rm" data-key="' + l.key + '">\u00d7</button></div></div>';
       }).join('') +
@@ -333,22 +381,71 @@
       '</div>' +
       (b.offer.freeValue ? '<div class="saved">' + ico('check', 13) + ' ' + (state.lang === 'hi' ? 'तुमने बचाए' : 'You saved') + ' ' + money(b.offer.freeValue) + '</div>' : '') +
       '</div>' +
+      '<div class="sec"><div class="sec-head"><h3>' + t('alsoLike') + '</h3></div>' +
+        '<div class="recrail wide">' + cartRecs().map(function (r2) {
+          return '<div class="reccard" data-act="recrec" data-id="' + r2.id + '"><div class="recart">' + window.art(r2.art.k, r2.art.o) + '</div>' +
+            '<b>' + nm(r2) + '</b><small>' + money(r2.price) + '</small>' +
+            '<button class="recadd" data-act="quickadd" data-id="' + r2.id + '">+</button></div>';
+        }).join('') + '</div></div>' +
       '<div class="sec" style="padding-bottom:18px"><button class="btn" data-act="checkout">' + t('checkout') + ' \u00b7 ' + money(b.total) + '</button>' +
       '<div class="demo-mini">' + t('payDemo') + '</div></div>' +
       '</section>' + nav();
   }
 
+  function slotOptions() {
+    const out = [{ v: 'now', label: t('slotNow') }];
+    const now = new Date();
+    const base = new Date(now.getTime() + 45 * 60000);
+    base.setMinutes(base.getMinutes() > 30 ? 60 : 30, 0, 0);
+    for (let k = 0; k < 3; k++) {
+      const d = new Date(base.getTime() + k * 30 * 60000);
+      const lbl = d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      out.push({ v: lbl, label: lbl });
+    }
+    return out;
+  }
+
+  function vCheckout() {
+    const b = bill();
+    const a = currentAddr();
+    return '<section class="screen active"><div class="bar"><button class="iconbtn" data-act="nav" data-screen="cart">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button><h2>' + t('checkoutTitle') + '</h2></div>' +
+      '<div class="sec"><div class="rowcard">' +
+        '<div class="rowitem" data-act="addrsheet"><span class="ic">' + ico('home', 17) + '</span><div class="tt"><b>' + t('deliveringTo') + ': ' + a.label + '</b>' +
+          '<small>' + a.line + (a.area ? ', ' + a.area : '') + (a.phone ? ' \u00b7 ' + a.phone : '') + '</small></div><span class="linkbtn">' + t('changeAddr') + '</span></div>' +
+      '</div>' +
+      '<div class="slotbox"><h4>' + t('deliverySlot') + '</h4><div class="slots">' + slotOptions().map(function (o2) {
+        return '<button class="slot ' + (state.slot === o2.v ? 'on' : '') + '" data-act="slot" data-v="' + o2.v + '">' + o2.label + '</button>';
+      }).join('') + '</div></div>' +
+      '<div class="bill"><h4>' + t('billDetails') + '</h4>' +
+        '<div class="line"><span>' + t('itemTotal') + '</span><span>' + money(b.itemTotal + b.offer.freeValue) + '</span></div>' +
+        (b.offer.freeValue ? '<div class="line disc"><span>' + t('freePizza') + '</span><span>\u2212' + money(b.offer.freeValue) + '</span></div>' : '') +
+        '<div class="line"><span>' + t('delivery') + '</span><span>' + money(b.delivery) + '</span></div>' +
+        '<div class="line"><span>' + t('platform') + '</span><span>' + money(b.platform) + '</span></div>' +
+        '<div class="line"><span>' + t('gst') + '</span><span>' + money(b.gst) + '</span></div>' +
+        '<div class="line total"><span>' + t('total') + '</span><span>' + money(b.total) + '</span></div>' +
+      '</div>' +
+      '<button class="btn" style="margin-top:16px" data-act="topay">' + t('continueToPay') + ' \u00b7 ' + money(b.total) + '</button>' +
+      '</div></section>' + nav();
+  }
+
   function vPay() {
     const b = bill();
-    return '<section class="screen active"><div class="bar"><button class="iconbtn" data-act="nav" data-screen="cart">' +
+    const methods = [
+      { v: 'upi', icon: 'phone', name: t('payUpi'), note: t('payUpiNote') },
+      { v: 'card', icon: 'receipt', name: t('payCard'), note: t('payCardNote') },
+      { v: 'cod', icon: 'bag', name: t('payCod'), note: t('payCodNote') }
+    ];
+    return '<section class="screen active"><div class="bar"><button class="iconbtn" data-act="nav" data-screen="checkout">' +
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button><h2>' + t('payTitle') + '</h2></div>' +
-      '<div class="sec"><div class="paycard"><small>' + t('total') + '</small><b>' + money(b.total) + '</b><span>' + cartCount() + ' ' + t('itemsCount') + '</span></div>' +
+      '<div class="sec"><div class="paycard"><small>' + t('total') + '</small><b>' + money(b.total) + '</b><span>' + itemsLabel(cartCount() + (b.offer.freeItem ? 1 : 0)) + '</span></div>' +
       '<div class="democallout big"><div><b>' + t('payDemo') + '</b><small>' + t('payDemoSub') + '</small></div></div>' +
-      '<div class="rowcard" style="margin-top:16px">' +
-        '<div class="rowitem" data-act="pay" data-v="cod"><span class="ic">' + ico('bag', 17) + '</span><div class="tt"><b>' + t('cod') + '</b><small>' + (state.lang === 'hi' ? 'पैसा नहीं कटेगा' : 'Nothing is charged') + '</small></div><span class="radio ' + (state.pay === 'cod' ? 'on' : '') + '"></span></div>' +
-        '<div class="rowitem" data-act="pay" data-v="upi"><span class="ic">' + ico('phone', 17) + '</span><div class="tt"><b>' + t('upi') + '</b><small>' + (state.lang === 'hi' ? 'सिर्फ़ डेमो' : 'Demo only') + '</small></div><span class="radio ' + (state.pay === 'upi' ? 'on' : '') + '"></span></div>' +
-      '</div>' +
-      '<button class="btn" style="margin-top:18px" data-act="placeorder">' + t('payNow') + '</button></div></section>' + nav();
+      '<div class="rowcard" style="margin-top:16px">' + methods.map(function (m) {
+        return '<div class="rowitem" data-act="pay" data-v="' + m.v + '"><span class="ic">' + ico(m.icon, 17) + '</span>' +
+          '<div class="tt"><b>' + m.name + '</b><small>' + m.note + '</small></div><span class="radio ' + (state.pay === m.v ? 'on' : '') + '"></span></div>';
+      }).join('') + '</div>' +
+      '<p class="hint" style="margin-top:12px">' + t('noCardDetails') + '</p>' +
+      '<button class="btn" style="margin-top:16px" data-act="placeorder">' + t('payNow') + ' \u00b7 ' + money(b.total) + '</button></div></section>' + nav();
   }
 
   function vTrack() {
@@ -366,10 +463,12 @@
       '<div class="track-hero"><div class="hero-top"><div><small style="font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.82;font-weight:700">' + t('orderId') + '</small>' +
       '<div style="font-weight:800;font-size:13px">#' + o.id + '</div></div>' +
       '<div class="avatar">' + ico(stage === 2 ? 'check' : 'scooter', 17) + '</div></div>' +
-      '<h2>' + (stage === 2 ? t('delivered') : stage === 1 ? t('onTheWay') : t('preparing')) + '</h2>' +
+      '<h2>' + (o.status === 'cancelled' ? t('cancelled') : stage === 2 ? t('delivered') : stage === 1 ? t('onTheWay') : t('preparing')) + '</h2>' +
       '<p>' + (stage === 2 ? (state.lang === 'hi' ? 'ऑर्डर पहुँच गया' : 'Your order has arrived') : (state.lang === 'hi' ? 'डेमो ट्रैकिंग चल रही है' : 'Demo tracking is running')) + '</p>' +
       '<div class="eta">' + (stage === 2 ? '<b>\u2713</b>' : '<b>' + eta + '</b><span>' + t('mins') + '</span>') + '</div></div>' +
-      '<div class="sec" style="margin-top:-16px"><div class="map"><div class="road"></div><div class="road v"></div>' +
+      '<div class="sec" style="margin-top:-16px">' +
+      '<div class="addrstrip">' + ico('home', 14) + '<span>' + (o.addr || '') + '</span><b>' + (o.slot || '') + '</b></div>' +
+      '<div class="map"><div class="road"></div><div class="road v"></div>' +
       '<svg class="route" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M14 38 L46 38 L46 14 L72 14" fill="none" stroke="#FF5A1F" stroke-width="1.6" stroke-dasharray="4 3" stroke-linecap="round" opacity=".55"/></svg>' +
       '<div class="rider" style="left:' + (stage === 0 ? '14%' : stage === 1 ? '46%' : '72%') + ';top:' + (stage === 0 ? '58%' : stage === 1 ? '42%' : '18%') + '">' + ico('scooter', 18) + '</div>' +
       '<div class="pin2"><i>' + ico('home', 13) + '</i></div></div></div>' +
@@ -381,7 +480,14 @@
       '<div class="ridercard"><div class="ph">' + ico('user', 20) + '</div><div class="nm"><b>' + t('rider') + '</b><small>' + (state.lang === 'hi' ? 'राहुल \u00b7 4.8 \u2605' : 'Rahul \u00b7 4.8 \u2605') + '</small></div>' +
       '<div class="act"><button data-act="rider">' + ico('phone', 16) + '</button><button data-act="rider">' + ico('chat', 16) + '</button></div></div>' +
       '<div class="democallout"><div><b>' + t('trackNote') + '</b><small>' + (state.lang === 'hi' ? 'ये ऐप डेमो है, कोई असली राइडर नहीं है।' : 'This app is a demo. There is no real rider or restaurant.') + '</small></div></div>' +
-      '<button class="btn ghost" style="margin-top:16px" data-act="nav" data-screen="home">' + t('backHome') + '</button>' +
+      (o.status === 'cancelled'
+        ? '<div class="refundbox"><b>' + t('cancelled') + '</b><span>' + t('refunded') + ' ' + money(o.total) + '</span><small>' + t('refundNote') + '</small></div>'
+        : '') +
+      (o.status !== 'cancelled' && stage === 2 && !o.rated
+        ? '<button class="btn" style="margin-top:16px" data-act="reviewsheet">' + t('rateCta') + '</button>' : '') +
+      (o.status !== 'cancelled' && stage === 0
+        ? '<button class="btn ghost danger" style="margin-top:12px" data-act="cancelsheet">' + t('cancelOrder') + '</button><div class="demo-mini">' + t('cancelNote') + '</div>' : '') +
+      '<button class="btn ghost" style="margin-top:12px" data-act="nav" data-screen="home">' + t('backHome') + '</button>' +
       '</div></section>' + nav();
   }
 
@@ -390,9 +496,11 @@
     return '<section class="screen active"><div class="bar"><button class="iconbtn" data-act="nav" data-screen="home"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button><h2>' + t('history') + '</h2></div>' +
       (list.length ? '<div class="sec">' + list.map(function (o) {
         return '<div class="order" data-act="track" data-id="' + o.id + '"><div class="top"><div><b>#' + o.id + '</b><small>' + o.when + ' \u00b7 ' + o.count + ' ' + t('itemsInOrder') + '</small></div>' +
-          '<span class="status ' + (o.stage < 2 ? 'live' : '') + '">' + (o.stage === 0 ? t('preparing') : o.stage === 1 ? t('onTheWay') : t('delivered')) + '</span></div>' +
+          '<span class="status ' + (o.status === 'cancelled' ? 'cancel' : o.stage < 2 ? 'live' : '') + '">' + (o.status === 'cancelled' ? t('cancelled') : o.stage === 0 ? t('preparing') : o.stage === 1 ? t('onTheWay') : t('delivered')) + '</span></div>' +
           '<div class="items">' + o.items.slice(0, 4).map((i) => '<span>' + i + '</span>').join('') + (o.items.length > 4 ? '<span>+' + (o.items.length - 4) + '</span>' : '') + '</div>' +
-          '<div class="foot"><b>' + money(o.total) + '</b><button data-act="reorder" data-id="' + o.id + '">' + t('reorder') + '</button></div></div>';
+          '<div class="foot"><b>' + money(o.total) + '</b>' + (o.status === 'cancelled'
+            ? '<span class="refundtag">' + t('refunded') + '</span>'
+            : '<button data-act="reorder" data-id="' + o.id + '">' + t('reorder') + '</button>') + '</div></div>';
       }).join('') + '</div>' : '<div class="empty"><div class="big">\ud83e\uddfe</div><h3>' + t('noOrders') + '</h3><p>' + t('noOrdersSub') + '</p></div>') +
       '</section>' + nav();
   }
@@ -423,17 +531,17 @@
           '<div class="rowitem" data-act="nav" data-screen="about"><span class="ic">' + ico('info', 17) + '</span><div class="tt"><b>' + t('about') + '</b><small>' + (state.lang === 'hi' ? 'डेमो ऐप' : 'Demo app') + '</small></div><span class="chev">\u203a</span></div>' +
           '<div class="rowitem" data-act="admin"><span class="ic">' + ico('lock', 17) + '</span><div class="tt"><b>' + t('admin') + '</b><small>' + t('adminShort') + '</small></div><span class="chev">\u203a</span></div>' +
         '</div>' +
-        '<div class="madeby">' + t('madeBy') + ' \u00b7 v1.1</div>' +
+        '<div class="madeby">' + t('madeBy') + ' \u00b7 v1.2</div>' +
       '</div></section>' + nav();
   }
 
   function vAbout() {
     return '<section class="screen active"><div class="bar"><button class="iconbtn" data-act="nav" data-screen="profile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button><h2>' + t('about') + '</h2></div>' +
-      '<div class="sec"><div class="aboutbox"><div class="logo">' + ico('burger', 40) + '</div><h3>Burger Pizza Lover</h3><small>' + t('version') + ' 1.1</small>' +
+      '<div class="sec"><div class="aboutbox"><div class="logo">' + ico('burger', 40) + '</div><h3>Burger Pizza Lover</h3><small>' + t('version') + ' 1.2</small>' +
       '<p>' + t('aboutText') + '</p>' +
       '<div class="aboutrow"><span>' + t('madeBy') + '</span><b>Vishal</b></div>' +
-      '<div class="aboutrow"><span>' + (state.lang === 'hi' ? 'ऑफ़र की शर्तें' : 'Offer terms') + '</span><b>' + OFFER.headline + '</b></div>' +
-      '<div class="terms" style="margin-top:10px">' + OFFER.terms + '</div></div></div></section>' + nav();
+      '<div class="aboutrow"><span>' + (state.lang === 'hi' ? 'ऑफ़र की शर्तें' : 'Offer terms') + '</span><b>' + offerHeadline() + '</b></div>' +
+      '<div class="terms" style="margin-top:10px">' + offerTerms() + '</div></div></div></section>' + nav();
   }
 
   /* ---------- sheets ---------- */
@@ -468,10 +576,59 @@
             return '<div class="opt" data-act="addon" data-id="' + a.id + '"><span class="radio ' + (on ? 'on' : '') + '"></span><span class="lbl">' + aname(a) + '</span><span class="amt">' + (a.price ? '+ ' + money(a.price) : t('free')) + '</span></div>';
           }).join('') + '</div>' : '') +
         '<div class="optgroup"><h4>' + t('quantity') + '</h4><div class="opt"><span class="lbl"></span><span class="qty"><button data-act="sq" data-v="-1">\u2212</button><b>' + sheet.qty + '</b><button data-act="sq" data-v="1">+</button></span></div></div>' +
+        (reviewCount(m) ? '<div class="optgroup"><h4>' + t('avgRating') + '</h4><div class="revsum">' + stars(ratingOf(m)) + '<span>' + reviewCount(m) + ' ' + t('reviews') + '</span></div>' +
+          (state.reviews[m.id] || []).slice(0, 2).map(function (r) {
+            return '<div class="revrow"><b>' + '\u2605'.repeat(r.stars) + '</b><small>' + (r.text || '') + '</small></div>';
+          }).join('') + '</div>' : '') +
+        '<div class="optgroup"><h4>' + t('pairsWell') + '</h4><div class="recrail">' + recsFor(m, 3).map(function (r2) {
+          return '<div class="reccard" data-act="recrec" data-id="' + r2.id + '"><div class="recart">' + window.art(r2.art.k, r2.art.o) + '</div>' +
+            '<b>' + nm(r2) + '</b><small>' + money(r2.price) + ' \u00b7 ' + ratingOf(r2).toFixed(1) + ' \u2605</small>' +
+            '<button class="recadd" data-act="quickadd" data-id="' + r2.id + '">+</button></div>';
+        }).join('') + '</div></div>' +
         '</div>' +
         '<div class="sheet-cta">' + (m.out
           ? '<button class="btn" disabled>' + t('outOfStock') + '</button>'
           : '<button class="btn" data-act="addcart">' + t('addToCart') + ' \u00b7 ' + money((m.price + addonSum) * sheet.qty) + '</button>') + '</div>';
+    } else if (sheet.kind === 'addr') {
+      const list = state.addresses || [];
+      html = '<div class="grab"></div><button class="close" data-act="closesheet">\u00d7</button>' +
+        '<div class="sheet-body" style="padding-top:14px"><h2 style="font-size:17px;margin-top:4px">' + t('savedAddresses') + '</h2>' +
+        list.map(function (a) {
+          return '<div class="addrrow" data-act="pickaddr" data-id="' + a.id + '"><span class="radio ' + (state.addrId === a.id ? 'on' : '') + '"></span>' +
+            '<div class="ai"><b>' + a.label + '</b><small>' + a.line + (a.area ? ', ' + a.area : '') + (a.phone ? ' \u00b7 ' + a.phone : '') + '</small></div></div>';
+        }).join('') +
+        '<div class="optgroup"><h4>' + t('addAddress') + '</h4>' +
+          '<label class="field"><span>' + t('addressLabel') + '</span><input id="a-label" placeholder="Home"></label>' +
+          '<label class="field"><span>' + t('addressLine') + '</span><input id="a-line" placeholder="House, street"></label>' +
+          '<label class="field"><span>' + t('addressArea') + '</span><input id="a-area" placeholder="Area, city, PIN"></label>' +
+          '<label class="field"><span>' + t('phone') + '</span><input id="a-phone" inputmode="tel" placeholder="+91"></label>' +
+          '<button class="btn" data-act="saveaddr">' + t('saveAddress') + '</button>' +
+        '</div></div>';
+    } else if (sheet.kind === 'cancel') {
+      const o2 = state.order || {};
+      html = '<div class="grab"></div><button class="close" data-act="closesheet">\u00d7</button>' +
+        '<div class="sheet-body" style="padding-top:14px"><h2 style="font-size:18px;margin-top:4px">' + t('cancelConfirm') + '</h2>' +
+        '<p class="desc">' + t('cancelNote') + '</p>' +
+        '<div class="refundbox" style="margin-top:12px"><b>' + t('refunded') + '</b><span>' + money(o2.total || 0) + '</span><small>' + t('refundNote') + '</small></div>' +
+        '<div class="sheet-cta" style="padding:14px 0 0;border:0;background:none">' +
+          '<button class="btn ghost" data-act="closesheet">' + t('keepOrder') + '</button>' +
+          '<button class="btn" data-act="docancel">' + t('yesCancel') + '</button>' +
+        '</div></div>';
+    } else if (sheet.kind === 'review') {
+      const o3 = state.order || {};
+      const ids = (o3.ids || []).map(itemById).filter(Boolean);
+      if (!reviewItem || !ids.some(function (x) { return x.id === reviewItem; })) reviewItem = ids.length ? ids[0].id : null;
+      html = '<div class="grab"></div><button class="close" data-act="closesheet">\u00d7</button>' +
+        '<div class="sheet-body" style="padding-top:14px"><h2 style="font-size:18px;margin-top:4px">' + t('rateTitle') + '</h2>' +
+        '<p class="desc">' + t('rateNote') + '</p>' +
+        '<div class="chips" style="padding:10px 0 4px;margin:0">' + ids.map(function (m2) {
+          return '<button class="chip ' + (reviewItem === m2.id ? 'on' : '') + '" data-act="revitem" data-id="' + m2.id + '">' + nm(m2) + '</button>';
+        }).join('') + '</div>' +
+        '<div class="starpick">' + [1, 2, 3, 4, 5].map(function (n2) {
+          return '<button data-act="revstar" data-v="' + n2 + '" class="' + (n2 <= reviewStars ? 'on' : '') + '">\u2605</button>';
+        }).join('') + '</div>' +
+        '<label class="field"><span>' + t('yourRating') + '</span><input id="rev-text" placeholder="' + (state.lang === 'hi' ? 'कैसा लगा? (वैकल्पिक)' : 'How was it? (optional)') + '"></label>' +
+        '<button class="btn" data-act="savereview">' + t('submit') + '</button></div>';
     } else if (sheet.kind === 'pin') {
       html = '<div class="grab"></div>' +
         '<div class="sheet-body" style="padding-top:10px;text-align:center">' +
@@ -484,7 +641,7 @@
       const o = offerState();
       html = '<div class="grab"></div><button class="close" data-act="closesheet">\u00d7</button>' +
         '<div class="sheet-body" style="padding-top:16px"><h2 style="font-size:18px;margin-top:6px">' + t('pickFree') + '</h2>' +
-        '<p class="desc">' + OFFER.terms + '</p>' +
+        '<p class="desc">' + offerTerms() + '</p>' +
         '<div class="freepick">' + o.eligible.map(function (m) {
           return '<div class="frow" data-act="pickfree" data-id="' + m.id + '"><div class="fthumb">' + window.art(m.art.k, m.art.o) + '</div>' +
             '<div class="fi"><b>' + vmark(m.veg) + ' ' + nm(m) + '</b><small>' + money(m.price) + ' \u00b7 ' + m.rating.toFixed(1) + ' \u2605</small></div>' +
@@ -506,7 +663,12 @@
     const now = new Date();
     const id = 'BPL' + String(now.getTime()).slice(-6);
     const when = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) + ', ' + now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-    const order = { id: id, when: when, items: names, count: cartCount() + (b.offer.freeItem ? 1 : 0), total: b.total, stage: 0, saved: b.offer.freeValue };
+    const a = currentAddr();
+    const order = {
+      id: id, when: when, items: names, ids: lines.map((l) => l.id), count: cartCount() + (b.offer.freeItem ? 1 : 0),
+      total: b.total, stage: 0, saved: b.offer.freeValue, status: 'live',
+      addr: a.label + ' - ' + a.line + (a.area ? ', ' + a.area : ''), slot: slotLabel(), pay: state.pay, rated: false
+    };
     state.orders.unshift(order);
     state.order = order;
     state.cart = {}; state.freeId = null;
@@ -515,6 +677,14 @@
     render();
     startTimer();
   }
+  function notifyStage(o) {
+    if (!state.notifs) return;
+    const label = o.stage === 2 ? t('delivered') : o.stage === 1 ? t('onTheWay') : t('preparing');
+    const body = '#' + o.id + ' \u00b7 ' + label;
+    try { if (window.AndroidNotify && window.AndroidNotify.notify) window.AndroidNotify.notify(t('notifTitle'), body); } catch (e) {}
+    toast(body);
+  }
+
   function startTimer() {
     clearInterval(timer);
     const started = Date.now();
@@ -529,6 +699,7 @@
         const rec = state.orders.find((x) => x.id === o.id);
         if (rec) rec.stage = stage;
         save();
+        notifyStage(o);
         if (screen === 'tracking') render();
         if (stage === 2) clearInterval(timer);
       }
@@ -549,10 +720,51 @@
     toast(t('reorder'));
   }
 
+  /* ---------- onboarding ---------- */
+  let onboardStep = 0;
+  function vOnboard() {
+    const slides = [
+      { art: window.art('combo', { veg: 1 }), title: t('ob1Title'), body: t('ob1Body') },
+      { art: window.art('pizza', { tops: ['pepperoni'] }), title: t('ob2Title'), body: t('ob2Body') },
+      { art: window.art('fries', { peri: 1 }), title: t('ob3Title'), body: t('ob3Body') }
+    ];
+    const sl = slides[onboardStep] || slides[0];
+    return '<section class="screen active"><div class="obwrap">' +
+      '<button class="obskip" data-act="obskip">' + t('skip') + '</button>' +
+      '<div class="obart">' + sl.art + '</div>' +
+      '<h1>' + sl.title + '</h1><p>' + sl.body + '</p>' +
+      '<div class="obdots">' + slides.map(function (x, i) { return '<i class="' + (i === onboardStep ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+      (onboardStep < 2
+        ? '<button class="btn" data-act="obnext">' + t('next') + '</button>'
+        : '<button class="btn" data-act="obstart">' + t('start') + '</button>') +
+      '<div class="obdemo">' + t('adminDemoNote') + '</div>' +
+      '</div></section>';
+  }
+
+  /* ---------- search suggestions ---------- */
+  function sugBox() {
+    const q2 = (state.query || '').trim().toLowerCase();
+    if (!q2) {
+      if (!state.recents.length) return '';
+      return '<div class="sugwrap"><div class="sughead"><span>' + t('recent') + '</span><button data-act="clearrecents">' + t('clearRecent') + '</button></div>' +
+        '<div class="chips" style="padding:0;margin:0">' + state.recents.map(function (r) {
+          return '<button class="chip" data-act="sug" data-q="' + r.replace(/"/g, '&quot;') + '">' + r + '</button>';
+        }).join('') + '</div></div>';
+    }
+    const hits = MENU.filter(function (m) { return (m.en + ' ' + m.hi).toLowerCase().indexOf(q2) >= 0; }).slice(0, 5);
+    if (!hits.length) return '';
+    return '<div class="sugwrap"><div class="sughead"><span>' + t('suggestions') + '</span></div>' + hits.map(function (m) {
+      return '<div class="sugrow" data-act="sugitem" data-id="' + m.id + '">' + ico('search', 14) +
+        '<b>' + nm(m) + '</b><span>' + money(m.price) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
   /* ---------- admin (demo) ---------- */
   const ARTFOR = { burgers: 'burger', pizzas: 'pizza', sides: 'fries', drinks: 'cup', desserts: 'donut', combos: 'combo' };
   let adminOk = false;
   let editId = null;
+  let reviewStars = 5;
+  let reviewItem = null;
 
   function adminGate() {
     if (!state.pin) {
@@ -719,6 +931,7 @@
       state.order.stage = n;
       clearInterval(timer);
     }
+    notifyStage(o);
     save();
     render();
     toast(t('statusUpdated'));
@@ -729,12 +942,14 @@
     switch (screen) {
       case 'menu': return vMenu();
       case 'cart': return vCart();
+      case 'checkout': return vCheckout();
       case 'pay': return vPay();
       case 'tracking': return vTrack();
       case 'orders': return vOrders();
       case 'favs': return vFavs();
       case 'profile': return vProfile();
       case 'about': return vAbout();
+      case 'onboard': return vOnboard();
       case 'admin': return vAdmin();
       case 'adminlock': return vAdminLock();
       case 'adminmenu': return vAdminMenu();
@@ -827,7 +1042,54 @@
       if (state.freeId) toast(t('freePizzaAdded'));
       return;
     }
-    if (act === 'checkout') { go('pay'); return; }
+    if (act === 'checkout') { go('checkout'); return; }
+    if (act === 'topay') { go('pay'); return; }
+    if (act === 'addrsheet') { sheet = { kind: 'addr' }; drawSheet(); return; }
+    if (act === 'pickaddr') { state.addrId = el.dataset.id; save(); closeSheet(); render(); return; }
+    if (act === 'saveaddr') {
+      const gv = function (k) { const e2 = document.getElementById(k); return e2 ? e2.value.trim() : ''; };
+      const label = gv('a-label') || 'Home', line = gv('a-line'), area = gv('a-area'), phone = gv('a-phone');
+      if (!line) { toast(t('selectAddress')); return; }
+      const id2 = 'a' + Date.now().toString(36);
+      state.addresses.push({ id: id2, label: label, line: line, area: area, phone: phone });
+      state.addrId = id2;
+      save(); closeSheet(); render();
+      toast(t('saved'));
+      return;
+    }
+    if (act === 'slot') { state.slot = el.dataset.v; save(); render(); return; }
+    if (act === 'cancelsheet') { sheet = { kind: 'cancel' }; drawSheet(); return; }
+    if (act === 'docancel') {
+      const o2 = state.order;
+      if (o2) {
+        o2.status = 'cancelled';
+        const rec = state.orders.find(function (x) { return x.id === o2.id; });
+        if (rec) rec.status = 'cancelled';
+        clearInterval(timer);
+        save();
+      }
+      closeSheet(); render();
+      toast(t('orderCancelledToast'));
+      return;
+    }
+    if (act === 'reviewsheet') { reviewStars = 5; reviewItem = null; sheet = { kind: 'review' }; drawSheet(); return; }
+    if (act === 'revitem') { reviewItem = el.dataset.id; drawSheet(); return; }
+    if (act === 'revstar') { reviewStars = +el.dataset.v; drawSheet(); return; }
+    if (act === 'savereview') {
+      const o3 = state.order;
+      const e3 = document.getElementById('rev-text');
+      const text = e3 ? e3.value.trim() : '';
+      if (reviewItem) {
+        if (!state.reviews[reviewItem]) state.reviews[reviewItem] = [];
+        state.reviews[reviewItem].unshift({ stars: reviewStars, text: text, when: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) });
+        if (o3) { o3.rated = true; const rec2 = state.orders.find(function (x) { return x.id === o3.id; }); if (rec2) rec2.rated = true; }
+        save();
+      }
+      closeSheet(); render();
+      toast(t('thanks'));
+      return;
+    }
+    if (act === 'recrec') { openItem(el.dataset.id); return; }
     if (act === 'pay') { state.pay = el.dataset.v; save(); render(); return; }
     if (act === 'placeorder') { placeOrder(); return; }
     if (act === 'reorder') { e.stopPropagation(); reorder(el.dataset.id); return; }
@@ -839,6 +1101,16 @@
     if (act === 'lang') { state.lang = el.dataset.v; save(); render(); return; }
     if (act === 'theme') { state.theme = state.theme === 'dark' ? 'light' : 'dark'; save(); render(); return; }
     if (act === 'rider') { toast(state.lang === 'hi' ? 'डेमो ऐप - कोई असली राइडर नहीं' : 'Demo app - there is no real rider'); return; }
+    if (act === 'obnext') { onboardStep = Math.min(2, onboardStep + 1); render(); return; }
+    if (act === 'obskip' || act === 'obstart') { state.onboarded = true; save(); onboardStep = 0; go('home'); return; }
+    if (act === 'clearrecents') { state.recents = []; save(); render(); return; }
+    if (act === 'sug') { state.query = el.dataset.q; save(); render(); return; }
+    if (act === 'sugitem') {
+      addRecent(state.query || nm(itemById(el.dataset.id)));
+      state.query = ''; save();
+      openItem(el.dataset.id);
+      return;
+    }
     if (act === 'admin') { adminGate(); return; }
     if (act === 'unlock') {
       const el2 = document.getElementById('pin');
@@ -884,6 +1156,8 @@
   document.addEventListener('input', function (e) {
     if (e.target && e.target.id === 'q') {
       state.query = e.target.value;
+      const sb = document.getElementById('sugbox');
+      if (sb) sb.innerHTML = sugBox();
       const list = filtered();
       const box = document.getElementById('menulist');
       if (box) box.innerHTML = list.length ? '<div class="grid">' + list.map(itemRow).join('') + '</div>' :
@@ -911,8 +1185,12 @@
       }
       state.favs = ['b4', 'p7', 'x1'];
     }
+    if (!state.onboarded && !shot) { screen = 'onboard'; render(); return; }
+    if (shot === 'onboard') { screen = 'onboard'; render(); return; }
     if (shot === 'item') { screen = 'home'; render(); openItem('b6'); return; }
     if (shot === 'menu') screen = 'menu';
+    if (shot === 'checkout') { state.cart = {}; state.cart[lineKey('p3', [])] = { id: 'p3', addons: [], qty: 1 }; state.cart[lineKey('s6', [])] = { id: 's6', addons: [], qty: 1 }; state.onboarded = true; screen = 'checkout'; }
+    if (shot === 'pay2') { state.cart = {}; state.cart[lineKey('p3', [])] = { id: 'p3', addons: [], qty: 1 }; state.onboarded = true; screen = 'pay'; }
     if (shot === 'cart') screen = 'cart';
     if (shot === 'cartfree') screen = 'cart';
     if (shot === 'pay') screen = 'pay';
@@ -939,4 +1217,15 @@
     if (el && !el.innerHTML.trim()) el.innerHTML = '<pre style="padding:20px;font-size:11px;white-space:pre-wrap">' + (ev.message || 'error') + '</pre>';
   });
   boot();
+
+  (function initSplash() {
+    const sp = document.getElementById('splash');
+    if (!sp) return;
+    const artEl = document.getElementById('spart');
+    if (artEl) { try { artEl.innerHTML = window.art('burger', {}); } catch (e) {} }
+    const tag = document.getElementById('sptag');
+    if (tag) tag.textContent = state.lang === 'hi' ? '\u0921\u0947\u092e\u094b \u092b\u093c\u0942\u0921 \u0910\u092a' : 'Demo food app';
+    setTimeout(function () { sp.classList.add('gone'); }, 780);
+    setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 1500);
+  })();
 })();

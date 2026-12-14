@@ -188,6 +188,15 @@
     if (n === 1) return '1 ' + (state.lang === 'hi' ? '\u0906\u0907\u091f\u092e' : 'item');
     return n + ' ' + t('itemsCount');
   }
+  const PHOTO_IDS = (window.PHOTOS && window.PHOTOS.ids) || [];
+  const PHOTO_SET = {};
+  PHOTO_IDS.forEach(function (id) { PHOTO_SET[id] = 1; });
+  function artOf(m) {
+    if (m && PHOTO_SET[m.id]) {
+      return '<img class="dishph" src="img/' + m.id + '.jpg" alt="' + (m.en || '').replace(/"/g, '') + '">';
+    }
+    return window.art(m.art.k, m.art.o);
+  }
   function stars(r) { return '<span class="stars">\u2605 ' + r.toFixed(1) + '</span>'; }
   function vmark(veg) { return '<span class="vmark' + (veg ? '' : ' nv') + '"></span>'; }
   function tagOf(m) {
@@ -203,7 +212,7 @@
   }
   function card(m) {
     return '<article class="card' + (m.out ? ' isout' : '') + '" data-act="item" data-id="' + m.id + '">' +
-      '<div class="artwrap">' + window.art(m.art.k, m.art.o) + tagOf(m) + heart(m.id) + '</div>' +
+      '<div class="artwrap">' + artOf(m) + tagOf(m) + heart(m.id) + '</div>' +
       '<div class="body">' +
         '<div class="name">' + vmark(m.veg) + ' ' + nm(m) + '</div>' +
         '<div class="meta">' + stars(ratingOf(m)) + '<span>' + ((m.votes + reviewCount(m)) > 999 ? ((m.votes + reviewCount(m)) / 1000).toFixed(1) + 'k' : (m.votes + reviewCount(m))) + '</span></div>' +
@@ -361,13 +370,13 @@
         '<button class="txtbtn" data-act="clearcart">' + t('clear') + '</button></div>' +
       '<div class="sec">' + offerCard() + '</div>' +
       '<div class="sec"><div class="lines">' + lines.map(function (l) {
-        return '<div class="cart-item"><div class="thumb">' + window.art(l.item.art.k, l.item.art.o) + '</div>' +
+        return '<div class="cart-item"><div class="thumb">' + artOf(l.item) + '</div>' +
           '<div class="info"><b>' + vmark(l.item.veg) + ' ' + nm(l.item) + '</b>' +
           '<small>' + (l.addons.length ? l.addons.map((a) => aname(addonById(a) || {})).join(', ') : money(l.item.price) + (state.lang === 'hi' ? ' प्रति' : ' each')) + '</small>' +
           '<div class="qty" style="margin-top:6px"><button data-act="dec" data-key="' + l.key + '">\u2212</button><b>' + l.qty + '</b><button data-act="inc" data-key="' + l.key + '">+</button></div></div>' +
           '<div class="rt"><b>' + money(l.amount) + '</b><button class="rm" data-act="rm" data-key="' + l.key + '">\u00d7</button></div></div>';
       }).join('') +
-        (b.offer.freeItem ? '<div class="cart-item freel"><div class="thumb">' + window.art(b.offer.freeItem.art.k, b.offer.freeItem.art.o) + '</div>' +
+        (b.offer.freeItem ? '<div class="cart-item freel"><div class="thumb">' + artOf(b.offer.freeItem) + '</div>' +
           '<div class="info"><b>' + vmark(b.offer.freeItem.veg) + ' ' + nm(b.offer.freeItem) + '</b><small>' + t('freeItem') + ' \u00b7 ' + money(b.offer.freeItem.price) + '</small></div>' +
           '<div class="rt"><b class="freebadge">' + t('free') + '</b></div></div>' : '') +
         '</div></div>' +
@@ -383,7 +392,7 @@
       '</div>' +
       '<div class="sec"><div class="sec-head"><h3>' + t('alsoLike') + '</h3></div>' +
         '<div class="recrail wide">' + cartRecs().map(function (r2) {
-          return '<div class="reccard" data-act="recrec" data-id="' + r2.id + '"><div class="recart">' + window.art(r2.art.k, r2.art.o) + '</div>' +
+          return '<div class="reccard" data-act="recrec" data-id="' + r2.id + '"><div class="recart">' + artOf(r2) + '</div>' +
             '<b>' + nm(r2) + '</b><small>' + money(r2.price) + '</small>' +
             '<button class="recadd" data-act="quickadd" data-id="' + r2.id + '">+</button></div>';
         }).join('') + '</div></div>' +
@@ -529,10 +538,22 @@
           '<div class="rowitem" data-act="nav" data-screen="orders"><span class="ic">' + ico('receipt', 17) + '</span><div class="tt"><b>' + t('history') + '</b><small>' + state.orders.length + ' ' + (state.lang === 'hi' ? 'ऑर्डर' : 'orders') + '</small></div><span class="chev">\u203a</span></div>' +
           '<div class="rowitem" data-act="nav" data-screen="favs"><span class="ic">' + ico('heart', 17) + '</span><div class="tt"><b>' + t('favourites') + '</b><small>' + state.favs.length + ' ' + (state.lang === 'hi' ? 'डिश' : 'dishes') + '</small></div><span class="chev">\u203a</span></div>' +
           '<div class="rowitem" data-act="nav" data-screen="about"><span class="ic">' + ico('info', 17) + '</span><div class="tt"><b>' + t('about') + '</b><small>' + (state.lang === 'hi' ? 'डेमो ऐप' : 'Demo app') + '</small></div><span class="chev">\u203a</span></div>' +
-          '<div class="rowitem" data-act="admin"><span class="ic">' + ico('lock', 17) + '</span><div class="tt"><b>' + t('admin') + '</b><small>' + t('adminShort') + '</small></div><span class="chev">\u203a</span></div>' +
+          '<div class="rowitem" data-act="nav" data-screen="credits"><span class="ic">' + ico('info', 17) + '</span><div class="tt"><b>' + t('photoCredits') + '</b><small>' + ((window.PHOTOS && window.PHOTOS.ids.length) || 0) + ' ' + t('photos') + '</small></div><span class="chev">\u203a</span></div>' +
+      '<div class="rowitem" data-act="admin"><span class="ic">' + ico('lock', 17) + '</span><div class="tt"><b>' + t('admin') + '</b><small>' + t('adminShort') + '</small></div><span class="chev">\u203a</span></div>' +
         '</div>' +
-        '<div class="madeby">' + t('madeBy') + ' \u00b7 v1.3</div>' +
+        '<div class="madeby">' + t('madeBy') + ' \u00b7 v1.4</div>' +
       '</div></section>' + nav();
+  }
+
+  function vCredits() {
+    const rows = (window.PHOTOS && window.PHOTOS.credits) || [];
+    return '<section class="screen active"><div class="bar"><button class="iconbtn" data-act="nav" data-screen="about">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 18l-6-6 6-6"/></svg></button><h2>' + t('photoCredits') + '</h2></div>' +
+      '<div class="sec"><p class="hint">' + t('creditsIntro') + '</p></div>' +
+      '<div class="sec">' + rows.map(function (r) {
+        return '<div class="credrow"><b>' + r.title + '</b><small>' + r.license + (r.artist ? ' \u00b7 ' + r.artist : '') + '</small>' +
+          '<a href="' + (r.page || '') + '" class="credlink">' + (state.lang === 'hi' ? '\u0938\u094d\u0930\u094b\u0924' : 'source') + '</a></div>';
+      }).join('') + '</div></section>' + nav();
   }
 
   function vAbout() {
@@ -540,6 +561,7 @@
       '<div class="sec"><div class="aboutbox"><div class="logo">' + ico('burger', 40) + '</div><h3>Burger Pizza Lover</h3><small>' + t('version') + ' 1.3</small>' +
       '<p>' + t('aboutText') + '</p>' +
       '<div class="aboutrow"><span>' + t('madeBy') + '</span><b>Vishal</b></div>' +
+      '<div class="rowitem" data-act="nav" data-screen="credits"><span class="ic">' + ico('info', 17) + '</span><div class="tt"><b>' + t('photoCredits') + '</b><small>' + t('creditsLine') + '</small></div><span class="chev">\u203a</span></div>' +
       '<div class="aboutrow"><span>' + (state.lang === 'hi' ? 'ऑफ़र की शर्तें' : 'Offer terms') + '</span><b>' + offerHeadline() + '</b></div>' +
       '<div class="terms" style="margin-top:10px">' + offerTerms() + '</div></div></div></section>' + nav();
   }
@@ -566,7 +588,7 @@
       const m = itemById(sheet.id);
       const addonSum = sheet.addons.reduce((s, a) => s + ((addonById(a) || {}).price || 0), 0);
       html = '<div class="grab"></div><button class="close" data-act="closesheet">\u00d7</button>' +
-        '<div class="sheet-art">' + window.art(m.art.k, m.art.o) + '</div>' +
+        '<div class="sheet-art">' + artOf(m) + '</div>' +
         '<div class="sheet-body"><div class="metarow">' + stars(m.rating) + '<span class="votes">' + m.votes + ' ' + (state.lang === 'hi' ? 'रेटिंग' : 'ratings') + '</span><span class="vegpill">' + vmark(m.veg) + (m.veg ? t('veg') : t('nonveg')) + '</span></div>' +
         '<h2>' + nm(m) + '</h2><div class="price">' + money(m.price) + (m.mrp ? '<s>' + money(m.mrp) + '</s>' : '') + '</div>' +
         '<p class="desc">' + m.desc + '</p>' +
@@ -581,7 +603,7 @@
             return '<div class="revrow"><b>' + '\u2605'.repeat(r.stars) + '</b><small>' + (r.text || '') + '</small></div>';
           }).join('') + '</div>' : '') +
         '<div class="optgroup"><h4>' + t('pairsWell') + '</h4><div class="recrail">' + recsFor(m, 3).map(function (r2) {
-          return '<div class="reccard" data-act="recrec" data-id="' + r2.id + '"><div class="recart">' + window.art(r2.art.k, r2.art.o) + '</div>' +
+          return '<div class="reccard" data-act="recrec" data-id="' + r2.id + '"><div class="recart">' + artOf(r2) + '</div>' +
             '<b>' + nm(r2) + '</b><small>' + money(r2.price) + ' \u00b7 ' + ratingOf(r2).toFixed(1) + ' \u2605</small>' +
             '<button class="recadd" data-act="quickadd" data-id="' + r2.id + '">+</button></div>';
         }).join('') + '</div></div>' +
@@ -643,7 +665,7 @@
         '<div class="sheet-body" style="padding-top:16px"><h2 style="font-size:18px;margin-top:6px">' + t('pickFree') + '</h2>' +
         '<p class="desc">' + offerTerms() + '</p>' +
         '<div class="freepick">' + o.eligible.map(function (m) {
-          return '<div class="frow" data-act="pickfree" data-id="' + m.id + '"><div class="fthumb">' + window.art(m.art.k, m.art.o) + '</div>' +
+          return '<div class="frow" data-act="pickfree" data-id="' + m.id + '"><div class="fthumb">' + artOf(m) + '</div>' +
             '<div class="fi"><b>' + vmark(m.veg) + ' ' + nm(m) + '</b><small>' + money(m.price) + ' \u00b7 ' + m.rating.toFixed(1) + ' \u2605</small></div>' +
             '<span class="freebtn ' + (state.freeId === m.id ? 'on' : '') + '">' + (state.freeId === m.id ? '\u2713' : t('free')) + '</span></div>';
         }).join('') + '</div></div>';
@@ -822,7 +844,7 @@
       '<div class="sec"><button class="btn" data-act="additem">+ ' + t('addDish') + '</button></div>' +
       '<div class="sec">' + MENU.map(function (m) {
         return '<div class="adminrow' + (m.out ? ' isout' : '') + '">' +
-          '<div class="thumb">' + window.art(m.art.k, m.art.o) + '</div>' +
+          '<div class="thumb">' + artOf(m) + '</div>' +
           '<div class="ai"><b>' + vmark(m.veg) + ' ' + nm(m) + '</b>' +
             '<small>' + catName(CATS.find((c) => c.id === m.cat) || { en: m.cat, hi: m.cat }) + ' \u00b7 ' + money(m.price) + (m.out ? ' \u00b7 ' + t('outOfStock') : '') + '</small></div>' +
           '<button class="stockbtn ' + (m.out ? 'off' : 'on') + '" data-act="stock" data-id="' + m.id + '">' + (m.out ? t('outOfStock') : t('inStock')) + '</button>' +
@@ -949,6 +971,7 @@
       case 'favs': return vFavs();
       case 'profile': return vProfile();
       case 'about': return vAbout();
+      case 'credits': return vCredits();
       case 'onboard': return vOnboard();
       case 'admin': return vAdmin();
       case 'adminlock': return vAdminLock();
